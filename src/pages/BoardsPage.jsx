@@ -1,31 +1,55 @@
-import React from 'react';
 import BoardCard from '../components/BoardCard';
-
-import {
-    Row,
-    Layout,
-    theme,
-    Typography,
-    Button,
-    Input,
-    Avatar,
-    Space
-} from 'antd';
-
-import { AppstoreOutlined, SearchOutlined, UserOutlined } from '@ant-design/icons';
+import { Row, Layout, theme, Typography, Button, Input, Space, Modal, Form, Select } from 'antd';
+import { AppstoreOutlined, SearchOutlined, UserOutlined, PlusOutlined } from '@ant-design/icons';
+import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { getBoards } from '../services/trelloService';
 
 const { Header, Content } = Layout;
 
 const BoardsPage = () => {
-    const boards = [
-        { id: 1, name: "test1", background: "red" },
-        { id: 2, name: "test2", background: "blue" },
-        { id: 3, name: "test3", background: "brown" }
-    ];
+    const navigate = useNavigate();
+    const [open, setOpen] = useState(false);
+    const [form] = Form.useForm();
+
+    const [boards, setBoards] = useState([]);
 
     const handleBoardClick = (boardId) => {
-        console.log("Selected board:", boardId);
+        navigate(`/home/${boardId}`);
     };
+
+    const showModal = () => {
+        setOpen(true);
+      };
+
+    const handleOk = () => {
+        form.submit();
+    };
+
+    const handleCreateBoard = (values) => {
+        const newBoard = {
+            id: boards.length > 0
+                ? Math.max(...boards.map(board => board.id)) + 1
+                : 1,
+            name: values.name,
+            background: values.background
+        };
+    
+        setBoards(prev => [...prev, newBoard]);
+    
+        form.resetFields();
+        setOpen(false);
+    };
+
+    const handleCancel = () => {
+        setOpen(false);
+    };
+
+    useEffect(() => {
+        getBoards()
+          .then((data) => setBoards(data))
+          .catch((error) => console.error(error));
+    }, []);
 
     const {
         token: { colorBgContainer, borderRadiusLG },
@@ -60,6 +84,17 @@ const BoardsPage = () => {
                         Trello
                     </Typography.Title>
                 </div>
+
+                {/* Right section */}
+                <div className="header-right">
+
+                    <Button
+                        type="primary"
+                        icon={<PlusOutlined />}
+                        className="header-icon"
+                        onClick={showModal}
+                    />
+                </div>
             </Header>
 
             <Content>
@@ -82,14 +117,13 @@ const BoardsPage = () => {
                         <Typography.Text
                             strong
                             style={{
-                                fontSize: 22,
+                                fontSize: 18,
                                 color: 'darkgrey',
-                                fontFamily: 'Arial',
                                 position: 'relative',
-                                top:'3px'
+                                top:'2px'
                             }}
                         >
-                            My Boards
+                            Your Boards
                         </Typography.Text>
                     </Space>
                     
@@ -100,8 +134,59 @@ const BoardsPage = () => {
                                 board={board}
                                 onClick={() => handleBoardClick(board.id)}
                             />
-                        ))}
+                        ))}                       
                     </Row>
+                    <Modal
+                        title="Create Board"
+                        open={open}
+                        onOk={handleOk}
+                        onCancel={handleCancel}
+                        okText="Create"
+                    >
+                        <Form
+                            form={form}
+                            layout="vertical"
+                            onFinish={handleCreateBoard}
+                        >
+                            <Form.Item
+                                label="Board Name"
+                                name="name"
+                                rules={[
+                                    {
+                                        required: true,
+                                        whitespace: true,
+                                        message: 'Please enter a valid board name!'
+                                    }
+                                ]}
+                            >
+                                <Input style={{fontFamily: "Arial"}} placeholder="Enter board name" />
+                            </Form.Item>
+
+                            <Form.Item
+                                label="Background Color"
+                                name="background"
+                                rules={[
+                                    {
+                                        required: true,
+                                        message: 'Please select a background color!'
+                                    }
+                                ]}
+                            >
+                                <Select
+                                    placeholder="Select background color"
+                                    options={[
+                                        { label: 'Blue', value: '#1677ff' },
+                                        { label: 'Green', value: '#389e0d' },
+                                        { label: 'Red', value: '#cf1322' },
+                                        { label: 'Purple', value: '#722ed1' },
+                                        { label: 'Orange', value: '#d46b08' },
+                                        { label: 'Gray', value: '#595959' }
+                                    ]}
+                                />
+                            </Form.Item>
+                        </Form>
+                    </Modal>
+
                 </div>
             </Content>
         </Layout>
