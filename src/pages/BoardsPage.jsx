@@ -1,7 +1,7 @@
 import BoardCard from '../components/BoardCard';
 import { Row, Layout, theme, Typography, Button, Input, Space, Modal, Form, Select } from 'antd';
 import { AppstoreOutlined, SearchOutlined, UserOutlined, PlusOutlined } from '@ant-design/icons';
-import { useNavigate } from 'react-router-dom';
+import { data, useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { getBoards } from '../services/trelloService';
 
@@ -48,6 +48,7 @@ const BoardsPage = () => {
     useEffect(() => {
         getBoards()
           .then((data) => setBoards(data))
+          .then((data) => console.log(data))
           .catch((error) => console.error(error));
     }, []);
 

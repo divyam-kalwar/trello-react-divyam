@@ -1,20 +1,27 @@
 import { Card, Col } from "antd";
 
+const { Meta } = Card;
+
 const BoardCard = ({ board, onClick }) => {
     return (
-        <Col flex="0 0 300px">
+        <Col xs={24} sm={12} md={8} lg={6} xl={4}>
             <Card
                 hoverable
                 className="board-card"
-                style={{
-                    background: board.background,
-                    height: 100,
-                }}
+                cover={
+                    <img
+                        draggable={false}
+                        alt={board.name}
+                        src={board.backgroundImage || undefined}
+                        style={{
+                            height: 100,
+                            objectFit: "cover",
+                        }}
+                    />
+                }
                 onClick={onClick}
             >
-                <span className="board-card_name">
-                    {board.id} {board.name}
-                </span>
+                <Meta title={board.name} />
             </Card>
         </Col>
     );
