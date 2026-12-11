@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Nunito+Sans:ital,opsz,wght@0,6..12,200..1000;1,6..12,200..1000&display=swap');
+
 * {
     margin: 0;
     padding: 0;
@@ -12,4 +14,74 @@ body,
 
 body {
     font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Trello Header */
+.trello-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    height: 55px;
+    padding: 0 24px !important;
+    background: #086AA5 !important;
+}
+
+/* Left section */
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    z-index: 1;
+}
+
+.header-boards {
+    color: white !important;
+    background: rgba(255, 255, 255, 0.2) !important;
+    font-weight: 600;
+}
+
+.header-search {
+    width: 250px;
+    background: rgba(255, 255, 255, 0.2);
+    border: 1px solid transparent;
+    transition: background 0.2s ease;
+}
+
+.header-search:hover {
+    background: rgba(0, 0, 0, 0.15) !important;
+}
+
+.header-search:focus-within {
+    background: rgba(0, 0, 0, 0.15) !important;
+    border-color: rgba(255, 255, 255, 0.4);
+    box-shadow: none !important;
+}
+
+.header-search input {
+    background: transparent !important;
+    color: white !important;
+}
+
+.header-search input::placeholder {
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.header-search .ant-input-suffix {
+    color: white;
+}
+
+/* Center section */
+.header-center {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.header-center h3 {
+    font-family: "Great Vibes", cursive;
+    font-weight: 600;
+    font-size: 35px;
+    color: white !important;
+    margin: 0 !important;
 }
