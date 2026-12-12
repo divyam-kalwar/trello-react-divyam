@@ -93,6 +93,14 @@ export const updateListName = async (listId, name) => {
     };
 };
 
+export const archiveList = async (listId) => {
+    const response = await trello.put(`/lists/${listId}/closed`, null, {
+        params: { value: true }
+    });
+
+    return response.data;
+};
+
 export const updateCardName = async (cardId, name) => {
     const response = await trello.put(`/cards/${cardId}`, null, {
         params: { name }

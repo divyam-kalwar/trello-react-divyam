@@ -1,7 +1,19 @@
-import { Card, Flex, Input, Typography } from 'antd';
-import { PlusOutlined } from '@ant-design/icons';
+import { Button, Card, Flex, Input, Popconfirm, Typography } from 'antd';
+import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import BoardItem from './BoardItem';
 import AddCardForm from './AddCardForm';
+
+const listDeleteButtonStyle = {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: 24,
+    minWidth: 24,
+    height: 24,
+    padding: 0,
+    lineHeight: 1,
+    transform: 'translateX(-7px)'
+};
 
 const BoardList = ({
     list,
@@ -30,7 +42,9 @@ const BoardList = ({
     onCancelAddingCard,
     onDeleteCard,
     deletingCardId,
-    onOpenCard
+    onOpenCard,
+    onDeleteList,
+    deletingList
 }) => (
     <Card
         variant="borderless"
@@ -77,7 +91,30 @@ const BoardList = ({
                     {list.name}
                 </Typography.Title>
             )}
-            <span>{cards.length}</span>
+            <Flex align="center" gap={8}>
+                <span>{cards.length}</span>
+                <Popconfirm
+                    title="Delete this list?"
+                    description="Trello will archive it and remove it from this board."
+                    okText="Delete"
+                    cancelText="Cancel"
+                    okButtonProps={{ danger: true, loading: deletingList }}
+                    onConfirm={() => onDeleteList(list.id)}
+                >
+                    <Button
+                        type="text"
+                        size="small"
+                        aria-label={`Delete ${list.name}`}
+                        title="Delete list"
+                        icon={
+                            <DeleteOutlined style={{ display: 'block' }} />
+                        }
+                        disabled={deletingList}
+                        style={listDeleteButtonStyle}
+                        onClick={event => event.stopPropagation()}
+                    />
+                </Popconfirm>
+            </Flex>
         </Flex>
 
         {cards.map(card => (

@@ -1,6 +1,8 @@
+
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Flex, Layout, Input } from 'antd';
+
 import {
     getLists,
     getCards,
@@ -8,6 +10,7 @@ import {
     createCard,
     createList,
     updateListName,
+    archiveList,
     updateCardName,
     updateBoardName,
     getCardChecklists,
@@ -17,6 +20,7 @@ import {
     deleteChecklist,
     deleteCard
 } from '../services/trelloService';
+
 import AppHeader from '../components/AppHeader';
 import BoardList from '../components/BoardList';
 import AddListForm from '../components/AddListForm';
@@ -27,52 +31,96 @@ const { Content } = Layout;
 const BoardPage = () => {
     const { boardId } = useParams();
     const navigate = useNavigate();
+
+    // Refs
     const addCardRef = useRef(null);
     const addListRef = useRef(null);
+
     const cancelListBlurRef = useRef(false);
     const cancelCardBlurRef = useRef(false);
+    const cancelBoardBlurRef = useRef(false);
+
+    // Board state
+    const [board, setBoard] = useState(null);
+    const [isEditingBoardName, setIsEditingBoardName] = useState(false);
+    const [boardNameDraft, setBoardNameDraft] = useState('');
+
+    // Lists state
+    const [lists, setLists] = useState([]);
+    const [listsLoading, setListsLoading] = useState(true);
 
     const [activeListId, setActiveListId] = useState(null);
-    const [cardName, setCardName] = useState('');
-    const [saving, setSaving] = useState(false);
     const [isAddingList, setIsAddingList] = useState(false);
     const [newListName, setNewListName] = useState('');
     const [savingList, setSavingList] = useState(false);
-    const [listsLoading, setListsLoading] = useState(true);
-    const [lists, setLists] = useState([]);
-    const [cards, setCards] = useState([]);
-    const [board, setBoard] = useState(null);
+
     const [editingListId, setEditingListId] = useState(null);
     const [listNameDraft, setListNameDraft] = useState('');
+    const [deletingListId, setDeletingListId] = useState(null);
+
+    // Cards state
+    const [cards, setCards] = useState([]);
+
+    const [cardName, setCardName] = useState('');
+    const [saving, setSaving] = useState(false);
+
     const [editingCardId, setEditingCardId] = useState(null);
     const [cardNameDraft, setCardNameDraft] = useState('');
-    const [isEditingBoardName, setIsEditingBoardName] = useState(false);
-    const [boardNameDraft, setBoardNameDraft] = useState('');
     const [deletingCardId, setDeletingCardId] = useState(null);
+
+    // Card details modal state
     const [selectedCard, setSelectedCard] = useState(null);
     const [cardChecklists, setCardChecklists] = useState([]);
     const [checklistsLoading, setChecklistsLoading] = useState(false);
 
-    const cancelBoardBlurRef = useRef(false);
+    // ==========================================
+    // FETCH BOARD DATA
+    // ==========================================
 
     useEffect(() => {
-        Promise.all([
-            getLists(boardId),
-            getCards(boardId),
-            getBoardById(boardId)
-        ])
-            .then(([listsData, cardsData, boardData]) => {
+        let isActive = true;
+
+        const fetchBoardData = async () => {
+            setListsLoading(true);
+            setBoard(null);
+            setLists([]);
+            setCards([]);
+
+            try {
+                const [listsData, cardsData, boardData] =
+                    await Promise.all([
+                        getLists(boardId),
+                        getCards(boardId),
+                        getBoardById(boardId)
+                    ]);
+
+                if (!isActive) return;
+
                 setLists(listsData);
                 setCards(cardsData);
                 setBoard(boardData);
-            })
-            .catch((error) => {
-                console.error('Failed to fetch board data:', error);
-            })
-            .finally(() => {
-                setListsLoading(false);
-            });
+
+            } catch (error) {
+                if (isActive) {
+                    console.error('Failed to fetch board data:', error);
+                }
+            } finally {
+                if (isActive) {
+                    setListsLoading(false);
+                }
+            }
+        };
+
+        fetchBoardData();
+
+        return () => {
+            isActive = false;
+        };
     }, [boardId]);
+
+    // ==========================================
+    // CLICK OUTSIDE AND ESCAPE HANDLERS
+    // ==========================================
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -99,6 +147,7 @@ const BoardPage = () => {
             if (event.key === 'Escape') {
                 setActiveListId(null);
                 setCardName('');
+
                 setIsAddingList(false);
                 setNewListName('');
             }
@@ -113,31 +162,53 @@ const BoardPage = () => {
         };
     }, [activeListId, isAddingList]);
 
-    const handleAddCard = async () => {
-        if (!cardName.trim() || !activeListId) return;
+    // ==========================================
+    // BOARD OPERATIONS
+    // ==========================================
+
+    const handleSaveBoardName = async () => {
+        const newName = boardNameDraft.trim();
+
+        setIsEditingBoardName(false);
+
+        if (!newName || newName === board?.name) return;
 
         try {
-            setSaving(true);
-            const newCard = await createCard(cardName.trim(), activeListId);
-            setCards(previousCards => [...previousCards, newCard]);
-            setCardName('');
-            setActiveListId(null);
+            const updatedBoard = await updateBoardName(boardId, newName);
+
+            setBoard(previousBoard => ({
+                ...previousBoard,
+                name: updatedBoard.name
+            }));
+
         } catch (error) {
-            console.error('Failed to create card:', error);
-        } finally {
-            setSaving(false);
+            console.error('Failed to rename board:', error);
         }
     };
+
+    // ==========================================
+    // LIST OPERATIONS
+    // ==========================================
 
     const handleAddList = async () => {
         if (!newListName.trim()) return;
 
         try {
             setSavingList(true);
-            const newList = await createList(newListName.trim(), boardId);
-            setLists(previousLists => [...previousLists, newList]);
+
+            const newList = await createList(
+                newListName.trim(),
+                boardId
+            );
+
+            setLists(previousLists => [
+                ...previousLists,
+                newList
+            ]);
+
             setNewListName('');
             setIsAddingList(false);
+
         } catch (error) {
             console.error('Failed to create list:', error);
         } finally {
@@ -147,11 +218,14 @@ const BoardPage = () => {
 
     const handleSaveListName = async (listId) => {
         const newName = listNameDraft.trim();
+
         setEditingListId(null);
+
         if (!newName) return;
 
         try {
             const updatedList = await updateListName(listId, newName);
+
             setLists(previousLists =>
                 previousLists.map(list =>
                     list.id === listId
@@ -159,18 +233,79 @@ const BoardPage = () => {
                         : list
                 )
             );
+
         } catch (error) {
             console.error('Failed to rename list:', error);
         }
     };
 
+    const handleDeleteList = async (listId) => {
+        try {
+            setDeletingListId(listId);
+
+            await archiveList(listId);
+
+            setLists(previousLists =>
+                previousLists.filter(list => list.id !== listId)
+            );
+
+            if (activeListId === listId) {
+                setActiveListId(null);
+                setCardName('');
+            }
+
+            if (editingListId === listId) {
+                setEditingListId(null);
+                setListNameDraft('');
+            }
+
+        } catch (error) {
+            console.error('Failed to delete list:', error);
+        } finally {
+            setDeletingListId(null);
+        }
+    };
+
+    // ==========================================
+    // CARD OPERATIONS
+    // ==========================================
+
+    const handleAddCard = async () => {
+        if (!cardName.trim() || !activeListId) return;
+
+        try {
+            setSaving(true);
+
+            const newCard = await createCard(
+                cardName.trim(),
+                activeListId
+            );
+
+            setCards(previousCards => [
+                ...previousCards,
+                newCard
+            ]);
+
+            setCardName('');
+            setActiveListId(null);
+
+        } catch (error) {
+            console.error('Failed to create card:', error);
+        } finally {
+            setSaving(false);
+        }
+    };
+
     const handleSaveCardName = async (cardId) => {
         const newName = cardNameDraft.trim();
+
         setEditingCardId(null);
+
         if (!newName) return;
 
         try {
             const updatedCard = await updateCardName(cardId, newName);
+
             setCards(previousCards =>
                 previousCards.map(card =>
                     card.id === cardId
@@ -178,47 +313,32 @@ const BoardPage = () => {
                         : card
                 )
             );
+
         } catch (error) {
             console.error('Failed to rename card:', error);
-        }
-    };
-
-    const handleSaveBoardName = async () => {
-        const newName = boardNameDraft.trim();
-    
-        setIsEditingBoardName(false);
-    
-        if (!newName || newName === board?.name) return;
-    
-        try {
-            const updatedBoard = await updateBoardName(boardId, newName);
-    
-            setBoard(previousBoard => ({
-                ...previousBoard,
-                name: updatedBoard.name
-            }));
-    
-        } catch (error) {
-            console.error('Failed to rename board:', error);
         }
     };
 
     const handleDeleteCard = async (cardId) => {
         try {
             setDeletingCardId(cardId);
-    
+
             await deleteCard(cardId);
-    
+
             setCards(previousCards =>
                 previousCards.filter(card => card.id !== cardId)
             );
-    
+
         } catch (error) {
             console.error('Failed to delete card:', error);
         } finally {
             setDeletingCardId(null);
         }
     };
+
+    // ==========================================
+    // CARD DETAILS AND CHECKLIST OPERATIONS
+    // ==========================================
 
     const handleOpenCard = async (card, list) => {
         setSelectedCard({
@@ -231,7 +351,9 @@ const BoardPage = () => {
 
         try {
             const data = await getCardChecklists(card.id);
+
             setCardChecklists(data);
+
         } catch (error) {
             console.error('Failed to fetch checklists:', error);
         } finally {
@@ -245,7 +367,6 @@ const BoardPage = () => {
         try {
             await createChecklist(selectedCard.id, name);
 
-            // Fetch the updated checklists
             const updatedChecklists = await getCardChecklists(
                 selectedCard.id
             );
@@ -261,7 +382,10 @@ const BoardPage = () => {
         if (!selectedCard) return false;
 
         try {
-            const newItem = await createChecklistItem(checklistId, name);
+            const newItem = await createChecklistItem(
+                checklistId,
+                name
+            );
 
             setCardChecklists(previousChecklists =>
                 previousChecklists.map(checklist =>
@@ -278,6 +402,7 @@ const BoardPage = () => {
             );
 
             return true;
+
         } catch (error) {
             console.error('Failed to create checklist item:', error);
             return false;
@@ -304,6 +429,7 @@ const BoardPage = () => {
                     )
                 }))
             );
+
         } catch (error) {
             console.error('Failed to update checklist item:', error);
         }
@@ -312,15 +438,21 @@ const BoardPage = () => {
     const handleDeleteChecklist = async (checklistId) => {
         try {
             await deleteChecklist(checklistId);
+
             setCardChecklists(previousChecklists =>
                 previousChecklists.filter(
                     checklist => checklist.id !== checklistId
                 )
             );
+
         } catch (error) {
             console.error('Failed to delete checklist:', error);
         }
     };
+
+    // ==========================================
+    // RENDER
+    // ==========================================
 
     return (
         <Layout>
@@ -341,6 +473,7 @@ const BoardPage = () => {
                     overflowY: 'hidden'
                 }}
             >
+                {/* Board title */}
                 <div
                     style={{
                         color: '#ffffff',
@@ -355,8 +488,12 @@ const BoardPage = () => {
                             autoFocus
                             size="middle"
                             value={boardNameDraft}
-                            onChange={(e) => setBoardNameDraft(e.target.value)}
-                            onPressEnter={(e) => e.currentTarget.blur()}
+                            onChange={(event) =>
+                                setBoardNameDraft(event.target.value)
+                            }
+                            onPressEnter={(event) =>
+                                event.currentTarget.blur()
+                            }
                             onBlur={() => {
                                 if (cancelBoardBlurRef.current) {
                                     cancelBoardBlurRef.current = false;
@@ -365,15 +502,15 @@ const BoardPage = () => {
 
                                 handleSaveBoardName();
                             }}
-                            onKeyDown={(e) => {
-                                if (e.key === 'Escape') {
+                            onKeyDown={(event) => {
+                                if (event.key === 'Escape') {
                                     cancelBoardBlurRef.current = true;
                                     setIsEditingBoardName(false);
                                     setBoardNameDraft('');
-                                    e.currentTarget.blur();
+                                    event.currentTarget.blur();
                                 }
                             }}
-                            onClick={(e) => e.stopPropagation()}
+                            onClick={(event) => event.stopPropagation()}
                             style={{
                                 maxWidth: 200,
                                 fontSize: 20,
@@ -388,25 +525,29 @@ const BoardPage = () => {
                                 setBoardNameDraft(board.name);
                                 setIsEditingBoardName(true);
                             }}
-                            style={{
-                                cursor: 'pointer'
-                            }}
+                            style={{ cursor: 'pointer' }}
                         >
                             {board?.name || 'Loading board...'}
                         </span>
                     )}
                 </div>
 
+                {/* Lists */}
                 <Flex
                     align="flex-start"
                     gap={16}
-                    style={{ width: 'max-content', minWidth: '100%' }}
+                    style={{
+                        width: 'max-content',
+                        minWidth: '100%'
+                    }}
                 >
                     {lists.map(list => (
                         <BoardList
                             key={list.id}
                             list={list}
-                            cards={cards.filter(card => card.listId === list.id)}
+                            cards={cards.filter(
+                                card => card.listId === list.id
+                            )}
                             editingListId={editingListId}
                             listNameDraft={listNameDraft}
                             cancelListBlurRef={cancelListBlurRef}
@@ -417,6 +558,7 @@ const BoardPage = () => {
                             cardName={cardName}
                             saving={saving}
                             addCardRef={addCardRef}
+
                             onListDraftChange={setListNameDraft}
                             onSaveListName={handleSaveListName}
                             onStartEditingList={(selectedList) => {
@@ -427,6 +569,7 @@ const BoardPage = () => {
                                 setEditingListId(null);
                                 setListNameDraft('');
                             }}
+
                             onCardDraftChange={setCardNameDraft}
                             onSaveCardName={handleSaveCardName}
                             onStartEditingCard={(selectedCard) => {
@@ -437,12 +580,15 @@ const BoardPage = () => {
                                 setEditingCardId(null);
                                 setCardNameDraft('');
                             }}
+
                             onCardNameChange={setCardName}
                             onAddCard={handleAddCard}
                             onStartAddingCard={setActiveListId}
                             onDeleteCard={handleDeleteCard}
                             deletingCardId={deletingCardId}
                             onOpenCard={handleOpenCard}
+                            onDeleteList={handleDeleteList}
+                            deletingList={deletingListId === list.id}
                             onCancelAddingCard={() => {
                                 setActiveListId(null);
                                 setCardName('');
@@ -450,6 +596,7 @@ const BoardPage = () => {
                         />
                     ))}
 
+                    {/* Add List */}
                     {!listsLoading && (
                         <AddListForm
                             containerRef={addListRef}
@@ -468,12 +615,16 @@ const BoardPage = () => {
                 </Flex>
             </Content>
 
+            {/* Card Details Modal */}
             <CardDetailsModal
                 open={Boolean(selectedCard)}
                 card={selectedCard}
                 checklists={cardChecklists}
                 loading={checklistsLoading}
-                onClose={() => setSelectedCard(null)}
+                onClose={() => {
+                    setSelectedCard(null);
+                    setCardChecklists([]);
+                }}
                 onAddChecklist={handleAddChecklist}
                 onAddChecklistItem={handleAddChecklistItem}
                 onToggleChecklistItem={handleToggleChecklistItem}
