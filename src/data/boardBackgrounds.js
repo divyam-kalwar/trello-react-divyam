@@ -1,11 +1,6 @@
 
 const boardBackgrounds = [
     {
-        id: 'mountains',
-        name: 'Mountains',
-        image: 'https://images.unsplash.com/photo- mountains'
-    },
-    {
         id: 'ocean',
         name: 'Ocean',
         image: 'https://images.unsplash.com/photo-1518837695005-2083093ee35b'

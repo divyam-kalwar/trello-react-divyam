@@ -14,6 +14,7 @@ import { useState, useEffect } from 'react';
 
 import {
     createBoard,
+    deleteBoard,
     getBoards,
     getBoardBackgrounds
 } from '../services/trelloService';
@@ -31,6 +32,7 @@ const BoardsPage = () => {
     const [backgrounds, setBackgrounds] = useState([]);
     const [backgroundsLoading, setBackgroundsLoading] = useState(true);
     const [creating, setCreating] = useState(false);
+    const [deletingBoardId, setDeletingBoardId] = useState(null);
     const [searchValue, setSearchValue] = useState('');
     const [open, setOpen] = useState(false);
 
@@ -99,6 +101,27 @@ const BoardsPage = () => {
         }
     };
 
+    const handleDeleteBoard = async (boardId) => {
+        setDeletingBoardId(boardId);
+
+        try {
+            await deleteBoard(boardId);
+            setBoards(previous =>
+                previous.filter(board => board.id !== boardId)
+            );
+            message.success('Board deleted successfully.');
+        } catch (error) {
+            console.error('Failed to delete board:', error);
+            message.error(
+                error.response?.data?.message ||
+                error.message ||
+                'Could not delete board.'
+            );
+        } finally {
+            setDeletingBoardId(null);
+        }
+    };
+
     // Search boards
     const normalizedSearch = searchValue.trim().toLowerCase();
 
@@ -152,6 +175,8 @@ const BoardsPage = () => {
                         onBoardClick={boardId =>
                             navigate(`/home/${boardId}`)
                         }
+                        onBoardDelete={handleDeleteBoard}
+                        deletingBoardId={deletingBoardId}
                     />
                 </div>
             </Content>

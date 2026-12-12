@@ -80,6 +80,10 @@ export const createBoard = async (name, backgroundUrl) => {
     };
 };
 
+export const deleteBoard = async (boardId) => {
+    await trello.delete(`/boards/${boardId}`);
+};
+
 // ==========================================
 // LISTS
 // ==========================================
