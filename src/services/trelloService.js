@@ -10,3 +10,52 @@ export const getBoards = async () => {
         backgroundColor: board.prefs.backgroundColor
     }));
 };
+
+export const getLists = async (boardId) => {
+    const response = await trello.get(`/boards/${boardId}/lists`);
+
+    return response.data.map((list) => ({
+        id: list.id,
+        name: list.name,
+        boardId: list.idBoard
+    }));
+};
+
+export const getBoardById = async (boardId) => {
+    const response = await trello.get(`/boards/${boardId}`);
+
+    return {
+        id: response.data.id,
+        name: response.data.name,
+        backgroundImage: response.data.prefs.backgroundImage,
+        backgroundColor: response.data.prefs.backgroundColor
+    };
+};
+
+export const getCards = async (boardId) => {
+    const response = await trello.get(`/boards/${boardId}/cards`);
+
+    return response.data.map((card) => ({
+        id: card.id,
+        name: card.name,
+        description: card.desc,
+        listId: card.idList
+    }));
+};
+
+export const createCard = async (name, listId) => {
+    const response = await trello.post("/cards", null, {
+        params: {
+            name,
+            idList: listId
+        }
+    });
+
+    const card = response.data;
+
+    return {
+        id: card.id,
+        name: card.name,
+        listId: card.idList
+    };
+};
