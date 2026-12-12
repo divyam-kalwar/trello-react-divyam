@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Flex, Layout } from 'antd';
+import { Flex, Layout, Input } from 'antd';
 import {
     getLists,
     getCards,
@@ -8,7 +8,8 @@ import {
     createCard,
     createList,
     updateListName,
-    updateCardName
+    updateCardName,
+    updateBoardName
 } from '../services/trelloService';
 import AppHeader from '../components/AppHeader';
 import BoardList from '../components/BoardList';
@@ -38,6 +39,10 @@ const BoardPage = () => {
     const [listNameDraft, setListNameDraft] = useState('');
     const [editingCardId, setEditingCardId] = useState(null);
     const [cardNameDraft, setCardNameDraft] = useState('');
+    const [isEditingBoardName, setIsEditingBoardName] = useState(false);
+    const [boardNameDraft, setBoardNameDraft] = useState('');
+
+    const cancelBoardBlurRef = useRef(false);
 
     useEffect(() => {
         setListsLoading(true);
@@ -169,6 +174,26 @@ const BoardPage = () => {
         }
     };
 
+    const handleSaveBoardName = async () => {
+        const newName = boardNameDraft.trim();
+    
+        setIsEditingBoardName(false);
+    
+        if (!newName || newName === board?.name) return;
+    
+        try {
+            const updatedBoard = await updateBoardName(boardId, newName);
+    
+            setBoard(previousBoard => ({
+                ...previousBoard,
+                name: updatedBoard.name
+            }));
+    
+        } catch (error) {
+            console.error('Failed to rename board:', error);
+        }
+    };
+
     return (
         <Layout>
             <AppHeader onBoardsClick={() => navigate('/home')} />
@@ -193,10 +218,55 @@ const BoardPage = () => {
                         color: '#ffffff',
                         fontSize: 20,
                         fontWeight: 600,
-                        margin: '0 0 16px 5px'
+                        margin: '0 0 16px 5px',
+                        minHeight: 32
                     }}
                 >
-                    {board?.name || 'Loading board...'}
+                    {isEditingBoardName ? (
+                        <Input
+                            autoFocus
+                            size="middle"
+                            value={boardNameDraft}
+                            onChange={(e) => setBoardNameDraft(e.target.value)}
+                            onPressEnter={(e) => e.currentTarget.blur()}
+                            onBlur={() => {
+                                if (cancelBoardBlurRef.current) {
+                                    cancelBoardBlurRef.current = false;
+                                    return;
+                                }
+
+                                handleSaveBoardName();
+                            }}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Escape') {
+                                    cancelBoardBlurRef.current = true;
+                                    setIsEditingBoardName(false);
+                                    setBoardNameDraft('');
+                                    e.currentTarget.blur();
+                                }
+                            }}
+                            onClick={(e) => e.stopPropagation()}
+                            style={{
+                                maxWidth: 200,
+                                fontSize: 20,
+                                fontWeight: 600
+                            }}
+                        />
+                    ) : (
+                        <span
+                            onClick={() => {
+                                if (!board) return;
+
+                                setBoardNameDraft(board.name);
+                                setIsEditingBoardName(true);
+                            }}
+                            style={{
+                                cursor: 'pointer'
+                            }}
+                        >
+                            {board?.name || 'Loading board...'}
+                        </span>
+                    )}
                 </div>
 
                 <Flex

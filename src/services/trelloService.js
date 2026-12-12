@@ -103,3 +103,14 @@ export const updateCardName = async (cardId, name) => {
         name: response.data.name
     };
 };
+
+export const updateBoardName = async (boardId, name) => {
+    const response = await trello.put(`/boards/${boardId}`, null, {
+        params: { name }
+    });
+
+    return {
+        id: response.data.id,
+        name: response.data.name
+    };
+};
