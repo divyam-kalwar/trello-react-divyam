@@ -9,7 +9,9 @@ import {
     createList,
     updateListName,
     updateCardName,
-    updateBoardName
+    updateBoardName,
+    
+    deleteCard
 } from '../services/trelloService';
 import AppHeader from '../components/AppHeader';
 import BoardList from '../components/BoardList';
@@ -41,6 +43,7 @@ const BoardPage = () => {
     const [cardNameDraft, setCardNameDraft] = useState('');
     const [isEditingBoardName, setIsEditingBoardName] = useState(false);
     const [boardNameDraft, setBoardNameDraft] = useState('');
+    const [deletingCardId, setDeletingCardId] = useState(null);
 
     const cancelBoardBlurRef = useRef(false);
 
@@ -194,6 +197,23 @@ const BoardPage = () => {
         }
     };
 
+    const handleDeleteCard = async (cardId) => {
+        try {
+            setDeletingCardId(cardId);
+    
+            await deleteCard(cardId);
+    
+            setCards(previousCards =>
+                previousCards.filter(card => card.id !== cardId)
+            );
+    
+        } catch (error) {
+            console.error('Failed to delete card:', error);
+        } finally {
+            setDeletingCardId(null);
+        }
+    };
+
     return (
         <Layout>
             <AppHeader onBoardsClick={() => navigate('/home')} />
@@ -312,6 +332,8 @@ const BoardPage = () => {
                             onCardNameChange={setCardName}
                             onAddCard={handleAddCard}
                             onStartAddingCard={setActiveListId}
+                            onDeleteCard={handleDeleteCard}
+                            deletingCardId={deletingCardId}
                             onCancelAddingCard={() => {
                                 setActiveListId(null);
                                 setCardName('');

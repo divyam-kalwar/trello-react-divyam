@@ -1,4 +1,5 @@
-import { Card, Flex, Input } from 'antd';
+
+import { Card, Flex, Input, Popconfirm } from 'antd';
 import { DeleteOutlined } from '@ant-design/icons';
 
 const BoardItem = ({
@@ -9,7 +10,9 @@ const BoardItem = ({
     onDraftChange,
     onStartEditing,
     onSave,
-    onCancelEditing
+    onCancelEditing,
+    onDelete,
+    isDeleting
 }) => (
     <Card
         variant="borderless"
@@ -17,6 +20,7 @@ const BoardItem = ({
         size="small"
         onDoubleClick={(event) => {
             event.stopPropagation();
+
             if (!isEditing) {
                 onStartEditing(card);
             }
@@ -24,7 +28,7 @@ const BoardItem = ({
         style={{ marginBottom: 8, borderRadius: 8 }}
         styles={{ body: { padding: 12 } }}
     >
-        <Flex align="center" justify="space-between">
+        <Flex align="center" justify="space-between" gap={8}>
             {isEditing ? (
                 <Input
                     autoFocus
@@ -38,6 +42,7 @@ const BoardItem = ({
                             cancelBlurRef.current = false;
                             return;
                         }
+
                         onSave(card.id);
                     }}
                     onKeyDown={(event) => {
@@ -53,12 +58,26 @@ const BoardItem = ({
             ) : (
                 <span
                     onDoubleClick={() => onStartEditing(card)}
-                    style={{ cursor: 'pointer' }}
+                    style={{ cursor: 'pointer', flex: 1 }}
                 >
                     {card.name}
                 </span>
             )}
-            <DeleteOutlined style={{ cursor: 'pointer', color: '#6b778c' }} />
+
+            <DeleteOutlined
+                onClick={(event) => {
+                    event.stopPropagation();
+
+                    if (!isDeleting) {
+                        onDelete(card.id);
+                    }
+                }}
+                style={{
+                    cursor: isDeleting ? 'not-allowed' : 'pointer',
+                    color: '#6b778c',
+                    opacity: isDeleting ? 0.5 : 1
+                }}
+            />
         </Flex>
     </Card>
 );

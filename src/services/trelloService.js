@@ -114,3 +114,32 @@ export const updateBoardName = async (boardId, name) => {
         name: response.data.name
     };
 };
+
+export const deleteCard = async (cardId) => {
+    await trello.delete(`/cards/${cardId}`);
+};
+
+// export const getCardChecklists = async (cardId) => {
+//     const response = await trello.get(
+//         `/cards/${cardId}/checklists`,
+//         {
+//             params: {
+//                 checkItems: 'all'
+//             }
+//         }
+//     );
+
+//     return response.data;
+// };
+
+// export const createChecklist = async (cardId, name) => {
+//     const response = await trello.post(
+//         `/cards/${cardId}/checklists`,
+//         null,
+//         {
+//             params: { name }
+//         }
+//     );
+
+//     return response.data;
+// };
