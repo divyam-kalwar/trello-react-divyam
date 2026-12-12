@@ -16,7 +16,12 @@ const headerStyle = {
     background: '#086AA5'
 };
 
-const AppHeader = ({ onBoardsClick, onCreateBoard }) => {
+const AppHeader = ({
+    onBoardsClick,
+    onCreateBoard,
+    searchValue = '',
+    onSearchChange
+}) => {
     const [isCompactSearchOpen, setIsCompactSearchOpen] = useState(false);
     const searchInputRef = useRef(null);
     const headerRef = useRef(null);
@@ -88,6 +93,10 @@ const AppHeader = ({ onBoardsClick, onCreateBoard }) => {
                         <span className="header-search-suffix" aria-hidden="true">
                             <SearchOutlined />
                         </span>
+                    }
+                    value={searchValue}
+                    onChange={event =>
+                        onSearchChange?.(event.target.value)
                     }
                     onKeyDown={event => {
                         if (event.key === 'Escape' && isCompactSearchOpen) {

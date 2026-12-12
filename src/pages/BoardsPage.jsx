@@ -4,14 +4,20 @@ import {
     theme,
     Typography,
     Space,
-    Form
+    Form,
+    message
 } from 'antd';
 
 import { UserOutlined } from '@ant-design/icons';
-
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
-import { getBoards } from '../services/trelloService';
+
+import {
+    createBoard,
+    getBoards,
+    getBoardBackgrounds
+} from '../services/trelloService';
+
 import AppHeader from '../components/AppHeader';
 import BoardGrid from '../components/BoardGrid';
 import CreateBoardModal from '../components/CreateBoardModal';
@@ -22,75 +28,131 @@ const BoardsPage = () => {
     const navigate = useNavigate();
 
     const [boards, setBoards] = useState([]);
+    const [backgrounds, setBackgrounds] = useState([]);
+    const [backgroundsLoading, setBackgroundsLoading] = useState(true);
+    const [creating, setCreating] = useState(false);
+    const [searchValue, setSearchValue] = useState('');
     const [open, setOpen] = useState(false);
+
     const [form] = Form.useForm();
 
     const {
         token: { colorBgContainer, borderRadiusLG }
     } = theme.useToken();
 
-    // Fetch boards from Trello
+    // Fetch boards and local background choices
     useEffect(() => {
-        getBoards()
-            .then(data => setBoards(data))
-            .catch(error => console.error(error));
-    }, []);
+        let isCurrent = true;
 
-    // Create a local board
-    const handleCreateBoard = (values) => {
-        const newBoard = {
-            id: Date.now(),
-            name: values.name,
-            background: values.background
+        const loadData = async () => {
+            try {
+                const [boardData, backgroundData] = await Promise.all([
+                    getBoards(),
+                    Promise.resolve(getBoardBackgrounds())
+                ]);
+
+                if (isCurrent) {
+                    setBoards(boardData);
+                    setBackgrounds(backgroundData);
+                }
+            } catch (error) {
+                console.error('Failed to load data:', error);
+                message.error('Could not load boards.');
+            } finally {
+                if (isCurrent) {
+                    setBackgroundsLoading(false);
+                }
+            }
         };
 
-        setBoards(prev => [...prev, newBoard]);
+        loadData();
 
-        form.resetFields();
-        setOpen(false);
+        return () => {
+            isCurrent = false;
+        };
+    }, []);
+
+    // Create board
+    const handleCreateBoard = async (values) => {
+        setCreating(true);
+
+        try {
+            const newBoard = await createBoard(
+                values.name.trim(),
+                values.backgroundId
+            );
+
+            setBoards(previous => [...previous, newBoard]);
+            setOpen(false);
+
+            message.success('Board created successfully!');
+        } catch (error) {
+            console.error('Failed to create board:', error);
+
+            message.error(
+                error.response?.data?.message ||
+                error.message ||
+                'Could not create board.'
+            );
+        } finally {
+            setCreating(false);
+        }
     };
+
+    // Search boards
+    const normalizedSearch = searchValue.trim().toLowerCase();
+
+    const filteredBoards = boards.filter(board =>
+        board.name.toLowerCase().includes(normalizedSearch)
+    );
 
     return (
         <Layout>
-
             <AppHeader
                 onBoardsClick={() => navigate('/home')}
                 onCreateBoard={() => setOpen(true)}
+                searchValue={searchValue}
+                onSearchChange={setSearchValue}
             />
 
-            {/* Page content */}
             <Content>
-                <div style={{
-                    background: colorBgContainer,
-                    minHeight: 280,
-                    padding: 24,
-                    borderRadius: borderRadiusLG
-                }}>
-
-                    {/* Section heading */}
+                <div
+                    style={{
+                        background: colorBgContainer,
+                        minHeight: 280,
+                        padding: 24,
+                        borderRadius: borderRadiusLG
+                    }}
+                >
                     <Space
                         align="center"
                         size={10}
                         style={{ marginBottom: 20 }}
                     >
-                        <UserOutlined style={{
-                            fontSize: 22,
-                            color: 'darkgrey'
-                        }} />
+                        <UserOutlined
+                            style={{
+                                fontSize: 22,
+                                color: 'darkgrey'
+                            }}
+                        />
 
-                        <Typography.Text strong style={{
-                            fontSize: 18,
-                            color: 'darkgrey'
-                        }}>
+                        <Typography.Text
+                            strong
+                            style={{
+                                fontSize: 18,
+                                color: 'darkgrey'
+                            }}
+                        >
                             Your Boards
                         </Typography.Text>
                     </Space>
 
                     <BoardGrid
-                        boards={boards}
-                        onBoardClick={(boardId) => navigate(`/home/${boardId}`)}
+                        boards={filteredBoards}
+                        onBoardClick={boardId =>
+                            navigate(`/home/${boardId}`)
+                        }
                     />
-
                 </div>
             </Content>
 
@@ -99,8 +161,11 @@ const BoardsPage = () => {
                 onCancel={() => setOpen(false)}
                 form={form}
                 onCreate={handleCreateBoard}
+                backgrounds={backgrounds}
+                backgroundsLoading={backgroundsLoading}
+                backgroundsMessage=""
+                creating={creating}
             />
-
         </Layout>
     );
 };

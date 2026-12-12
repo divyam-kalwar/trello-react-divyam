@@ -1,21 +1,94 @@
-import trello from "../api/trello.js";
+
+import trello from '../api/trello.js';
+import boardBackgrounds from '../data/boardBackgrounds';
+
+// ==========================================
+// BOARDS
+// ==========================================
 
 export const getBoards = async () => {
-    const response = await trello.get("/members/me/boards");
+    const response = await trello.get('/members/me/boards');
 
-    return response.data.map((board) => ({
+    return response.data.map(board => ({
         id: board.id,
         name: board.name,
+        backgroundId: board.prefs.background,
         backgroundImage: board.prefs.backgroundImage,
         backgroundColor: board.prefs.backgroundColor
     }));
 };
 
+// ==========================================
+// BACKGROUND GALLERY
+// ==========================================
+
+export const getBoardBackgrounds = () => {
+    return boardBackgrounds;
+};
+
+// ==========================================
+// UPLOAD SELECTED BACKGROUND TO TRELLO
+// ==========================================
+
+export const uploadBoardBackground = async (imageUrl) => {
+    const imageResponse = await fetch(imageUrl);
+
+    if (!imageResponse.ok) {
+        throw new Error('Could not download the selected background image.');
+    }
+
+    const imageBlob = await imageResponse.blob();
+
+    const formData = new FormData();
+
+    formData.append(
+        'file',
+        imageBlob,
+        'board-background.jpg'
+    );
+
+    const response = await trello.post(
+        '/members/me/customBoardBackgrounds',
+        formData
+    );
+
+    return response.data;
+};
+
+// ==========================================
+// CREATE BOARD
+// ==========================================
+
+export const createBoard = async (name, backgroundUrl) => {
+    const uploadedBackground = await uploadBoardBackground(backgroundUrl);
+
+    const response = await trello.post('/boards', null, {
+        params: {
+            name,
+            prefs_background: uploadedBackground.id
+        }
+    });
+
+    const board = response.data;
+
+    return {
+        id: board.id,
+        name: board.name,
+        backgroundId: board.prefs.background,
+        backgroundImage: board.prefs.backgroundImage,
+        backgroundColor: board.prefs.backgroundColor
+    };
+};
+
+// ==========================================
+// LISTS
+// ==========================================
+
 export const getLists = async (boardId) => {
     const response = await trello.get(`/boards/${boardId}/lists`);
 
     return response.data
-        .map((list) => ({
+        .map(list => ({
             id: list.id,
             name: list.name,
             boardId: list.idBoard,
@@ -24,51 +97,12 @@ export const getLists = async (boardId) => {
         .sort((a, b) => a.pos - b.pos);
 };
 
-export const getBoardById = async (boardId) => {
-    const response = await trello.get(`/boards/${boardId}`);
-
-    return {
-        id: response.data.id,
-        name: response.data.name,
-        backgroundImage: response.data.prefs.backgroundImage,
-        backgroundColor: response.data.prefs.backgroundColor
-    };
-};
-
-export const getCards = async (boardId) => {
-    const response = await trello.get(`/boards/${boardId}/cards`);
-
-    return response.data.map((card) => ({
-        id: card.id,
-        name: card.name,
-        description: card.desc,
-        listId: card.idList
-    }));
-};
-
-export const createCard = async (name, listId) => {
-    const response = await trello.post("/cards", null, {
-        params: {
-            name,
-            idList: listId
-        }
-    });
-
-    const card = response.data;
-
-    return {
-        id: card.id,
-        name: card.name,
-        listId: card.idList
-    };
-};
-
 export const createList = async (name, boardId) => {
-    const response = await trello.post("/lists", null, {
+    const response = await trello.post('/lists', null, {
         params: {
             name,
             idBoard: boardId,
-            pos: "bottom"
+            pos: 'bottom'
         }
     });
 
@@ -101,6 +135,38 @@ export const archiveList = async (listId) => {
     return response.data;
 };
 
+// ==========================================
+// CARDS
+// ==========================================
+
+export const getCards = async (boardId) => {
+    const response = await trello.get(`/boards/${boardId}/cards`);
+
+    return response.data.map(card => ({
+        id: card.id,
+        name: card.name,
+        description: card.desc,
+        listId: card.idList
+    }));
+};
+
+export const createCard = async (name, listId) => {
+    const response = await trello.post('/cards', null, {
+        params: {
+            name,
+            idList: listId
+        }
+    });
+
+    const card = response.data;
+
+    return {
+        id: card.id,
+        name: card.name,
+        listId: card.idList
+    };
+};
+
 export const updateCardName = async (cardId, name) => {
     const response = await trello.put(`/cards/${cardId}`, null, {
         params: { name }
@@ -109,6 +175,25 @@ export const updateCardName = async (cardId, name) => {
     return {
         id: response.data.id,
         name: response.data.name
+    };
+};
+
+export const deleteCard = async (cardId) => {
+    await trello.delete(`/cards/${cardId}`);
+};
+
+// ==========================================
+// BOARD DETAILS
+// ==========================================
+
+export const getBoardById = async (boardId) => {
+    const response = await trello.get(`/boards/${boardId}`);
+
+    return {
+        id: response.data.id,
+        name: response.data.name,
+        backgroundImage: response.data.prefs.backgroundImage,
+        backgroundColor: response.data.prefs.backgroundColor
     };
 };
 
@@ -123,17 +208,15 @@ export const updateBoardName = async (boardId, name) => {
     };
 };
 
-export const deleteCard = async (cardId) => {
-    await trello.delete(`/cards/${cardId}`);
-};
+// ==========================================
+// CHECKLISTS
+// ==========================================
 
 export const getCardChecklists = async (cardId) => {
     const response = await trello.get(
         `/cards/${cardId}/checklists`,
         {
-            params: {
-                checkItems: 'all'
-            }
+            params: { checkItems: 'all' }
         }
     );
 

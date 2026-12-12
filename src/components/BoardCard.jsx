@@ -9,13 +9,17 @@ const BoardCard = ({ board, onClick }) => {
                 hoverable
                 className="board-card"
                 cover={
-                    <img
-                        draggable={false}
-                        alt={board.name}
-                        src={board.backgroundImage || undefined}
+                    <div
+                        role="img"
+                        aria-label={`${board.name} background`}
                         style={{
                             height: 100,
-                            objectFit: "cover",
+                            backgroundColor: board.backgroundColor || "#086AA5",
+                            backgroundImage: board.backgroundImage
+                                ? `url("${board.backgroundImage}")`
+                                : undefined,
+                            backgroundSize: "cover",
+                            backgroundPosition: "center"
                         }}
                     />
                 }
