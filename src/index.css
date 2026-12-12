@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Nunito+Sans:ital,opsz,wght@0,6..12,200..1000;1,6..12,200..1000&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Great+Vibes&display=swap');
 
 * {
     margin: 0;
@@ -11,6 +11,11 @@ html,
 body,
 #root {
     min-height: 100%;
+}
+
+body {
+    font-size: 14px;
+    line-height: 1.5;
 }
 
 .header-boards {
@@ -46,6 +51,65 @@ body,
 
 .header-search .ant-input-suffix {
     color: white;
+}
+
+.header-search-icon {
+    display: none;
+}
+
+@media (max-width: 860px) {
+    .header-search {
+        display: none !important;
+    }
+
+    .header-search-open .header-search {
+        display: block !important;
+        position: absolute;
+        top: 7px;
+        left: 24px;
+        right: 24px;
+        width: auto !important;
+        z-index: 2;
+    }
+
+    .header-search-open .header-search-icon {
+        display: none !important;
+    }
+
+    .header-search-open .header-search-suffix {
+        visibility: hidden;
+    }
+
+    .header-search-open .header-boards,
+    .header-search-open > .ant-btn {
+        visibility: hidden;
+    }
+
+    .header-search-open > .ant-typography {
+        visibility: hidden;
+    }
+
+    .header-search-icon {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        color: white;
+        background: rgba(255, 255, 255, 0.16);
+    }
+}
+
+@media (max-width: 420px) {
+    .header-boards {
+        width: 40px !important;
+        padding: 0 !important;
+    }
+
+    .header-boards-label {
+        display: none;
+    }
 }
 
 .board-title-text,

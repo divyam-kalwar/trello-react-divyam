@@ -10,12 +10,17 @@ import {
     updateListName,
     updateCardName,
     updateBoardName,
-    
+    getCardChecklists,
+    createChecklist,
+    createChecklistItem,
+    updateCardCheckItem,
+    deleteChecklist,
     deleteCard
 } from '../services/trelloService';
 import AppHeader from '../components/AppHeader';
 import BoardList from '../components/BoardList';
 import AddListForm from '../components/AddListForm';
+import CardDetailsModal from '../components/CardDetailsModal';
 
 const { Content } = Layout;
 
@@ -44,12 +49,13 @@ const BoardPage = () => {
     const [isEditingBoardName, setIsEditingBoardName] = useState(false);
     const [boardNameDraft, setBoardNameDraft] = useState('');
     const [deletingCardId, setDeletingCardId] = useState(null);
+    const [selectedCard, setSelectedCard] = useState(null);
+    const [cardChecklists, setCardChecklists] = useState([]);
+    const [checklistsLoading, setChecklistsLoading] = useState(false);
 
     const cancelBoardBlurRef = useRef(false);
 
     useEffect(() => {
-        setListsLoading(true);
-
         Promise.all([
             getLists(boardId),
             getCards(boardId),
@@ -214,6 +220,108 @@ const BoardPage = () => {
         }
     };
 
+    const handleOpenCard = async (card, list) => {
+        setSelectedCard({
+            ...card,
+            listName: list.name
+        });
+
+        setCardChecklists([]);
+        setChecklistsLoading(true);
+
+        try {
+            const data = await getCardChecklists(card.id);
+            setCardChecklists(data);
+        } catch (error) {
+            console.error('Failed to fetch checklists:', error);
+        } finally {
+            setChecklistsLoading(false);
+        }
+    };
+
+    const handleAddChecklist = async (name) => {
+        if (!selectedCard) return;
+
+        try {
+            await createChecklist(selectedCard.id, name);
+
+            // Fetch the updated checklists
+            const updatedChecklists = await getCardChecklists(
+                selectedCard.id
+            );
+
+            setCardChecklists(updatedChecklists);
+
+        } catch (error) {
+            console.error('Failed to create checklist:', error);
+        }
+    };
+
+    const handleAddChecklistItem = async (checklistId, name) => {
+        if (!selectedCard) return false;
+
+        try {
+            const newItem = await createChecklistItem(checklistId, name);
+
+            setCardChecklists(previousChecklists =>
+                previousChecklists.map(checklist =>
+                    checklist.id === checklistId
+                        ? {
+                            ...checklist,
+                            checkItems: [
+                                ...(checklist.checkItems || []),
+                                newItem
+                            ]
+                        }
+                        : checklist
+                )
+            );
+
+            return true;
+        } catch (error) {
+            console.error('Failed to create checklist item:', error);
+            return false;
+        }
+    };
+
+    const handleToggleChecklistItem = async (checkItemId, state) => {
+        if (!selectedCard) return;
+
+        try {
+            await updateCardCheckItem(
+                selectedCard.id,
+                checkItemId,
+                state
+            );
+
+            setCardChecklists(previousChecklists =>
+                previousChecklists.map(checklist => ({
+                    ...checklist,
+                    checkItems: checklist.checkItems?.map(item =>
+                        item.id === checkItemId
+                            ? { ...item, state }
+                            : item
+                    )
+                }))
+            );
+        } catch (error) {
+            console.error('Failed to update checklist item:', error);
+        }
+    };
+
+    const handleDeleteChecklist = async (checklistId) => {
+        try {
+            await deleteChecklist(checklistId);
+            setCardChecklists(previousChecklists =>
+                previousChecklists.filter(
+                    checklist => checklist.id !== checklistId
+                )
+            );
+        } catch (error) {
+            console.error('Failed to delete checklist:', error);
+        }
+    };
+
     return (
         <Layout>
             <AppHeader onBoardsClick={() => navigate('/home')} />
@@ -334,6 +442,7 @@ const BoardPage = () => {
                             onStartAddingCard={setActiveListId}
                             onDeleteCard={handleDeleteCard}
                             deletingCardId={deletingCardId}
+                            onOpenCard={handleOpenCard}
                             onCancelAddingCard={() => {
                                 setActiveListId(null);
                                 setCardName('');
@@ -358,6 +467,18 @@ const BoardPage = () => {
                     )}
                 </Flex>
             </Content>
+
+            <CardDetailsModal
+                open={Boolean(selectedCard)}
+                card={selectedCard}
+                checklists={cardChecklists}
+                loading={checklistsLoading}
+                onClose={() => setSelectedCard(null)}
+                onAddChecklist={handleAddChecklist}
+                onAddChecklistItem={handleAddChecklistItem}
+                onToggleChecklistItem={handleToggleChecklistItem}
+                onDeleteChecklist={handleDeleteChecklist}
+            />
         </Layout>
     );
 };

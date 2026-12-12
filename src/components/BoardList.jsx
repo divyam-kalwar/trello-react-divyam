@@ -29,7 +29,8 @@ const BoardList = ({
     onStartAddingCard,
     onCancelAddingCard,
     onDeleteCard,
-    deletingCardId
+    deletingCardId,
+    onOpenCard
 }) => (
     <Card
         variant="borderless"
@@ -90,9 +91,9 @@ const BoardList = ({
                 onStartEditing={onStartEditingCard}
                 onSave={onSaveCardName}
                 onCancelEditing={onCancelEditingCard}
-            
                 onDelete={onDeleteCard}
                 isDeleting={deletingCardId === card.id}
+                onOpen={() => onOpenCard(card, list)}
             />
         ))}
 
