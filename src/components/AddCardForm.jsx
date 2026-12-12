@@ -5,7 +5,7 @@ const AddCardForm = ({ containerRef, name, saving, onNameChange, onAdd, onCancel
         <Flex vertical gap={8}>
             <Input
                 autoFocus
-                placeholder="Enter a title or paste a link"
+                placeholder="Enter a title..."
                 value={name}
                 onChange={(event) => onNameChange(event.target.value)}
                 onPressEnter={onAdd}
