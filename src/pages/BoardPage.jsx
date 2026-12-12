@@ -1,31 +1,47 @@
-
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Layout, Typography, Button, Input, Flex, Card } from 'antd';
-import { AppstoreOutlined, SearchOutlined, PlusOutlined, DeleteOutlined } from '@ant-design/icons';
+import { Flex, Layout } from 'antd';
 import {
     getLists,
     getCards,
     getBoardById,
-    createCard
+    createCard,
+    createList,
+    updateListName,
+    updateCardName
 } from '../services/trelloService';
+import AppHeader from '../components/AppHeader';
+import BoardList from '../components/BoardList';
+import AddListForm from '../components/AddListForm';
 
-const { Header, Content } = Layout;
+const { Content } = Layout;
 
 const BoardPage = () => {
     const { boardId } = useParams();
     const navigate = useNavigate();
     const addCardRef = useRef(null);
+    const addListRef = useRef(null);
+    const cancelListBlurRef = useRef(false);
+    const cancelCardBlurRef = useRef(false);
 
     const [activeListId, setActiveListId] = useState(null);
     const [cardName, setCardName] = useState('');
     const [saving, setSaving] = useState(false);
-
+    const [isAddingList, setIsAddingList] = useState(false);
+    const [newListName, setNewListName] = useState('');
+    const [savingList, setSavingList] = useState(false);
+    const [listsLoading, setListsLoading] = useState(true);
     const [lists, setLists] = useState([]);
     const [cards, setCards] = useState([]);
     const [board, setBoard] = useState(null);
+    const [editingListId, setEditingListId] = useState(null);
+    const [listNameDraft, setListNameDraft] = useState('');
+    const [editingCardId, setEditingCardId] = useState(null);
+    const [cardNameDraft, setCardNameDraft] = useState('');
 
     useEffect(() => {
+        setListsLoading(true);
+
         Promise.all([
             getLists(boardId),
             getCards(boardId),
@@ -36,7 +52,12 @@ const BoardPage = () => {
                 setCards(cardsData);
                 setBoard(boardData);
             })
-            .catch(console.error);
+            .catch((error) => {
+                console.error('Failed to fetch board data:', error);
+            })
+            .finally(() => {
+                setListsLoading(false);
+            });
     }, [boardId]);
 
     useEffect(() => {
@@ -49,34 +70,42 @@ const BoardPage = () => {
                 setActiveListId(null);
                 setCardName('');
             }
+
+            if (
+                isAddingList &&
+                addListRef.current &&
+                !addListRef.current.contains(event.target)
+            ) {
+                setIsAddingList(false);
+                setNewListName('');
+            }
         };
-    
+
         const handleEscape = (event) => {
             if (event.key === 'Escape') {
                 setActiveListId(null);
                 setCardName('');
+                setIsAddingList(false);
+                setNewListName('');
             }
         };
-    
+
         document.addEventListener('mousedown', handleClickOutside);
         document.addEventListener('keydown', handleEscape);
-    
+
         return () => {
             document.removeEventListener('mousedown', handleClickOutside);
             document.removeEventListener('keydown', handleEscape);
         };
-    }, [activeListId]);
+    }, [activeListId, isAddingList]);
 
     const handleAddCard = async () => {
         if (!cardName.trim() || !activeListId) return;
-    
+
         try {
             setSaving(true);
-    
             const newCard = await createCard(cardName.trim(), activeListId);
-    
-            setCards(prev => [...prev, newCard]);
-    
+            setCards(previousCards => [...previousCards, newCard]);
             setCardName('');
             setActiveListId(null);
         } catch (error) {
@@ -86,71 +115,63 @@ const BoardPage = () => {
         }
     };
 
+    const handleAddList = async () => {
+        if (!newListName.trim()) return;
+
+        try {
+            setSavingList(true);
+            const newList = await createList(newListName.trim(), boardId);
+            setLists(previousLists => [...previousLists, newList]);
+            setNewListName('');
+            setIsAddingList(false);
+        } catch (error) {
+            console.error('Failed to create list:', error);
+        } finally {
+            setSavingList(false);
+        }
+    };
+
+    const handleSaveListName = async (listId) => {
+        const newName = listNameDraft.trim();
+        setEditingListId(null);
+        if (!newName) return;
+
+        try {
+            const updatedList = await updateListName(listId, newName);
+            setLists(previousLists =>
+                previousLists.map(list =>
+                    list.id === listId
+                        ? { ...list, name: updatedList.name }
+                        : list
+                )
+            );
+        } catch (error) {
+            console.error('Failed to rename list:', error);
+        }
+    };
+
+    const handleSaveCardName = async (cardId) => {
+        const newName = cardNameDraft.trim();
+        setEditingCardId(null);
+        if (!newName) return;
+
+        try {
+            const updatedCard = await updateCardName(cardId, newName);
+            setCards(previousCards =>
+                previousCards.map(card =>
+                    card.id === cardId
+                        ? { ...card, name: updatedCard.name }
+                        : card
+                )
+            );
+        } catch (error) {
+            console.error('Failed to rename card:', error);
+        }
+    };
+
     return (
         <Layout>
-            <Header
-                style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    position: 'relative',
-                    height: 55,
-                    padding: '0 24px',
-                    background: '#086AA5'
-                }}
-            >
-                <Flex align="center" gap={10}>
-                    <Button
-                        className="header-boards"
-                        type="text"
-                        onClick={() => navigate('/home')}
-                        style={{
-                            height: 40,
-                            padding: '0 12px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            lineHeight: 1,
-                            gap: 8,
-                            color: 'white',
-                            background: 'rgba(255,255,255,0.16)',
-                            fontWeight: 600
-                        }}
-                    >
-                        <Flex align="center" gap={8} style={{ lineHeight: 1 }}>
-                            <AppstoreOutlined style={{ display: 'block', fontSize: 20 }} />
-                            <span style={{ lineHeight: 1, transform: 'translateY(2px)' }}>Boards</span>
-                        </Flex>
-                    </Button>
-
-                    <Input
-                        className="header-search"
-                        placeholder="Search..."
-                        suffix={<SearchOutlined />}
-                        style={{
-                            width: 250,
-                            height: 40,
-                            background: 'rgba(255,255,255,0.16)',
-                            color: 'white'
-                        }}
-                    />
-                </Flex>
-
-                <Typography.Title
-                    level={3}
-                    style={{
-                        position: 'absolute',
-                        left: '50%',
-                        transform: 'translateX(-50%)',
-                        fontFamily: 'Great Vibes, cursive',
-                        fontSize: 35,
-                        color: 'white',
-                        margin: 0
-                    }}
-                >
-                    Trello
-                </Typography.Title>
-            </Header>
+            <AppHeader onBoardsClick={() => navigate('/home')} />
 
             <Content
                 style={{
@@ -183,109 +204,66 @@ const BoardPage = () => {
                     gap={16}
                     style={{ width: 'max-content', minWidth: '100%' }}
                 >
-                    {lists.map((list) => {
-                        const listCards = cards.filter(
-                            (card) => card.listId === list.id
-                        );
+                    {lists.map(list => (
+                        <BoardList
+                            key={list.id}
+                            list={list}
+                            cards={cards.filter(card => card.listId === list.id)}
+                            editingListId={editingListId}
+                            listNameDraft={listNameDraft}
+                            cancelListBlurRef={cancelListBlurRef}
+                            editingCardId={editingCardId}
+                            cardNameDraft={cardNameDraft}
+                            cancelCardBlurRef={cancelCardBlurRef}
+                            activeListId={activeListId}
+                            cardName={cardName}
+                            saving={saving}
+                            addCardRef={addCardRef}
+                            onListDraftChange={setListNameDraft}
+                            onSaveListName={handleSaveListName}
+                            onStartEditingList={(selectedList) => {
+                                setEditingListId(selectedList.id);
+                                setListNameDraft(selectedList.name);
+                            }}
+                            onCancelEditingList={() => {
+                                setEditingListId(null);
+                                setListNameDraft('');
+                            }}
+                            onCardDraftChange={setCardNameDraft}
+                            onSaveCardName={handleSaveCardName}
+                            onStartEditingCard={(selectedCard) => {
+                                setEditingCardId(selectedCard.id);
+                                setCardNameDraft(selectedCard.name);
+                            }}
+                            onCancelEditingCard={() => {
+                                setEditingCardId(null);
+                                setCardNameDraft('');
+                            }}
+                            onCardNameChange={setCardName}
+                            onAddCard={handleAddCard}
+                            onStartAddingCard={setActiveListId}
+                            onCancelAddingCard={() => {
+                                setActiveListId(null);
+                                setCardName('');
+                            }}
+                        />
+                    ))}
 
-                        return (
-                            <Card
-                                key={list.id}
-                                variant="borderless"
-                                style={{
-                                    flex: '0 0 280px',
-                                    background: '#f1f2f4',
-                                    borderRadius: 10,
-                                    maxHeight: 'calc(100vh - 110px)',
-                                    overflowY: 'auto'
-                                }}
-                                styles={{
-                                    body: { padding: '14px 16px 10px' }
-                                }}
-                            >
-                                <Flex
-                                    align="center"
-                                    justify="space-between"
-                                    style={{ marginBottom: 10 }}
-                                >
-                                    <Typography.Title
-                                        level={5}
-                                        style={{ margin: 0, fontSize: 16 }}
-                                    >
-                                        {list.name}
-                                    </Typography.Title>
-
-                                    <span>{listCards.length}</span>
-                                </Flex>
-
-                                {listCards.map((card) => (
-                                    <Card
-                                        key={card.id}
-                                        variant="borderless"
-                                        hoverable
-                                        size="small"
-                                        style={{
-                                            marginBottom: 8,
-                                            borderRadius: 8
-                                        }}
-                                        styles={{
-                                            body: { padding: 12 }
-                                        }}
-                                        
-                                    >
-                                        <Flex align="center" justify="space-between">
-                                            <span>{card.name}</span>
-                                            <DeleteOutlined style={{ cursor: 'pointer', color: '#6b778c' }} />
-                                        </Flex>
-                                    </Card>
-                                ))}
-
-                                {activeListId === list.id ? (
-                                    <div ref={addCardRef}>
-                                        <Flex vertical gap={8}>
-                                            <Input
-                                                autoFocus
-                                                placeholder="Enter a title or paste a link"
-                                                value={cardName}
-                                                onChange={(e) => setCardName(e.target.value)}
-                                                onPressEnter={handleAddCard}
-                                            />
-
-                                            <Flex align="center" gap={8}>
-                                                <Button
-                                                    type="primary"
-                                                    loading={saving}
-                                                    onClick={handleAddCard}
-                                                >
-                                                    Add card
-                                                </Button>
-
-                                                <Button
-                                                    type="text"
-                                                    onClick={() => {
-                                                        setActiveListId(null);
-                                                        setCardName('');
-                                                    }}
-                                                >
-                                                    Cancel
-                                                </Button>
-                                            </Flex>
-                                        </Flex>
-                                    </div>
-                                ) : (
-                                    <Flex
-                                        align="center"
-                                        gap={8}
-                                        style={{ color: '#44546f', cursor: 'pointer' }}
-                                        onClick={() => setActiveListId(list.id)}
-                                    >
-                                        <PlusOutlined />
-                                        Add a card
-                                    </Flex>
-                                )}
-                            </Card>
-                        );
-                    })}
+                    {!listsLoading && (
+                        <AddListForm
+                            containerRef={addListRef}
+                            isAdding={isAddingList}
+                            name={newListName}
+                            saving={savingList}
+                            onNameChange={setNewListName}
+                            onAdd={handleAddList}
+                            onStartAdding={() => setIsAddingList(true)}
+                            onCancel={() => {
+                                setIsAddingList(false);
+                                setNewListName('');
+                            }}
+                        />
+                    )}
                 </Flex>
             </Content>
         </Layout>

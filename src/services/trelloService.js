@@ -14,11 +14,14 @@ export const getBoards = async () => {
 export const getLists = async (boardId) => {
     const response = await trello.get(`/boards/${boardId}/lists`);
 
-    return response.data.map((list) => ({
-        id: list.id,
-        name: list.name,
-        boardId: list.idBoard
-    }));
+    return response.data
+        .map((list) => ({
+            id: list.id,
+            name: list.name,
+            boardId: list.idBoard,
+            pos: list.pos
+        }))
+        .sort((a, b) => a.pos - b.pos);
 };
 
 export const getBoardById = async (boardId) => {
@@ -57,5 +60,46 @@ export const createCard = async (name, listId) => {
         id: card.id,
         name: card.name,
         listId: card.idList
+    };
+};
+
+export const createList = async (name, boardId) => {
+    const response = await trello.post("/lists", null, {
+        params: {
+            name,
+            idBoard: boardId,
+            pos: "bottom"
+        }
+    });
+
+    const list = response.data;
+
+    return {
+        id: list.id,
+        name: list.name,
+        boardId: list.idBoard,
+        pos: list.pos
+    };
+};
+
+export const updateListName = async (listId, name) => {
+    const response = await trello.put(`/lists/${listId}`, null, {
+        params: { name }
+    });
+
+    return {
+        id: response.data.id,
+        name: response.data.name
+    };
+};
+
+export const updateCardName = async (cardId, name) => {
+    const response = await trello.put(`/cards/${cardId}`, null, {
+        params: { name }
+    });
+
+    return {
+        id: response.data.id,
+        name: response.data.name
     };
 };

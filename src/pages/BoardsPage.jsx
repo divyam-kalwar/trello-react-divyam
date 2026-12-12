@@ -1,32 +1,22 @@
 
-import BoardCard from '../components/BoardCard';
-
 import {
-    Row,
     Layout,
     theme,
     Typography,
-    Button,
-    Input,
     Space,
-    Modal,
-    Form,
-    Select,
-    Flex
+    Form
 } from 'antd';
 
-import {
-    AppstoreOutlined,
-    SearchOutlined,
-    UserOutlined,
-    PlusOutlined
-} from '@ant-design/icons';
+import { UserOutlined } from '@ant-design/icons';
 
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { getBoards } from '../services/trelloService';
+import AppHeader from '../components/AppHeader';
+import BoardGrid from '../components/BoardGrid';
+import CreateBoardModal from '../components/CreateBoardModal';
 
-const { Header, Content } = Layout;
+const { Content } = Layout;
 
 const BoardsPage = () => {
     const navigate = useNavigate();
@@ -63,93 +53,10 @@ const BoardsPage = () => {
     return (
         <Layout>
 
-            {/* Header */}
-            <Header style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                position: 'relative',
-                height: 55,
-                padding: '0 24px',
-                background: '#086AA5'
-            }}>
-
-                {/* Left section */}
-                <Flex align="center" gap={10}>
-
-                    <Button
-                        className="header-boards"
-                        type="text"
-                        onClick={() => navigate('/home')}
-                        style={{
-                            height: 40,
-                            padding: '0 12px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            lineHeight: 1,
-                            gap: 8,
-                            color: 'white',
-                            background: 'rgba(255,255,255,0.16)',
-                            fontWeight: 600
-                        }}
-                    >
-                        <Flex align="center" gap={8} style={{ lineHeight: 1 }}>
-                            <AppstoreOutlined style={{ display: 'block', fontSize: 20 }} />
-                            <span style={{ lineHeight: 1, transform: 'translateY(2px)' }}>Boards</span>
-                        </Flex>
-                    </Button>
-
-                    <Input
-                        className="header-search"
-                        placeholder="Search..."
-                        suffix={<SearchOutlined />}
-                        style={{
-                            width: 250,
-                            height: 40,
-                            background: 'rgba(255,255,255,0.16)',
-                            color: 'white'
-                        }}
-                    />
-
-                </Flex>
-
-                {/* Center section */}
-                <Typography.Title
-                    level={3}
-                    style={{
-                        position: 'absolute',
-                        left: '50%',
-                        transform: 'translateX(-50%)',
-                        fontFamily: 'Great Vibes, cursive',
-                        fontWeight: 600,
-                        fontSize: 35,
-                        color: 'white',
-                        margin: 0
-                    }}
-                >
-                    Trello
-                </Typography.Title>
-
-                {/* Right section */}
-                <Button
-                    type="primary"
-                    icon={<PlusOutlined />}
-                    onClick={() => setOpen(true)}
-                    style={{
-                        height: 40,
-                        width: 40,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        color: 'white',
-                        background: 'rgba(255,255,255,0.2)',
-                        border: 0,
-                        fontSize: 20
-                    }}
-                />
-
-            </Header>
+            <AppHeader
+                onBoardsClick={() => navigate('/home')}
+                onCreateBoard={() => setOpen(true)}
+            />
 
             {/* Page content */}
             <Content>
@@ -179,70 +86,20 @@ const BoardsPage = () => {
                         </Typography.Text>
                     </Space>
 
-                    {/* Board cards */}
-                    <Row gutter={[16, 16]}>
-                        {boards.map(board => (
-                            <BoardCard
-                                key={board.id}
-                                board={board}
-                                onClick={() => navigate(`/home/${board.id}`)}
-                            />
-                        ))}
-                    </Row>
+                    <BoardGrid
+                        boards={boards}
+                        onBoardClick={(boardId) => navigate(`/home/${boardId}`)}
+                    />
 
                 </div>
             </Content>
 
-            {/* Create board modal */}
-            <Modal
-                title="Create Board"
+            <CreateBoardModal
                 open={open}
-                onOk={() => form.submit()}
                 onCancel={() => setOpen(false)}
-                okText="Create"
-                afterClose={() => form.resetFields()}
-            >
-                <Form
-                    form={form}
-                    layout="vertical"
-                    onFinish={handleCreateBoard}
-                >
-
-                    <Form.Item
-                        label="Board Name"
-                        name="name"
-                        rules={[{
-                            required: true,
-                            whitespace: true,
-                            message: 'Please enter a valid board name!'
-                        }]}
-                    >
-                        <Input placeholder="Enter board name" />
-                    </Form.Item>
-
-                    <Form.Item
-                        label="Background Color"
-                        name="background"
-                        rules={[{
-                            required: true,
-                            message: 'Please select a background color!'
-                        }]}
-                    >
-                        <Select
-                            placeholder="Select background color"
-                            options={[
-                                { label: 'Blue', value: '#1677ff' },
-                                { label: 'Green', value: '#389e0d' },
-                                { label: 'Red', value: '#cf1322' },
-                                { label: 'Purple', value: '#722ed1' },
-                                { label: 'Orange', value: '#d46b08' },
-                                { label: 'Gray', value: '#595959' }
-                            ]}
-                        />
-                    </Form.Item>
-
-                </Form>
-            </Modal>
+                form={form}
+                onCreate={handleCreateBoard}
+            />
 
         </Layout>
     );
