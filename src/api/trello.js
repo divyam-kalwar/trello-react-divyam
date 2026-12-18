@@ -1,10 +1,11 @@
 import axios from 'axios';
+import { config } from '../config/config';
 
 const trello = axios.create({
-    baseURL: 'https://api.trello.com/1',
+    baseURL: config.url,
     params: {
-        key: import.meta.env.VITE_TRELLO_API_KEY,
-        token: import.meta.env.VITE_TRELLO_TOKEN
+        key: config.key,
+        token: config.token,
     }
 });
 
