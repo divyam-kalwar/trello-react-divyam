@@ -1,4 +1,3 @@
-
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Flex, Layout, Input } from 'antd';
@@ -19,7 +18,7 @@ import {
     updateCardCheckItem,
     deleteChecklist,
     deleteCard
-} from '../services/trelloService';
+} from '../services';
 
 import AppHeader from '../components/AppHeader';
 import BoardList from '../components/BoardList';
@@ -74,10 +73,7 @@ const BoardPage = () => {
     const [cardChecklists, setCardChecklists] = useState([]);
     const [checklistsLoading, setChecklistsLoading] = useState(false);
 
-    // ==========================================
     // FETCH BOARD DATA
-    // ==========================================
-
     useEffect(() => {
         let isActive = true;
 
@@ -119,10 +115,7 @@ const BoardPage = () => {
         };
     }, [boardId]);
 
-    // ==========================================
     // CLICK OUTSIDE AND ESCAPE HANDLERS
-    // ==========================================
-
     useEffect(() => {
         const handleClickOutside = (event) => {
             if (
@@ -163,10 +156,7 @@ const BoardPage = () => {
         };
     }, [activeListId, isAddingList]);
 
-    // ==========================================
     // BOARD OPERATIONS
-    // ==========================================
-
     const handleSaveBoardName = async () => {
         const newName = boardNameDraft.trim();
 
@@ -187,10 +177,7 @@ const BoardPage = () => {
         }
     };
 
-    // ==========================================
     // LIST OPERATIONS
-    // ==========================================
-
     const handleAddList = async () => {
         if (!newListName.trim()) return;
 
@@ -267,10 +254,7 @@ const BoardPage = () => {
         }
     };
 
-    // ==========================================
     // CARD OPERATIONS
-    // ==========================================
-
     const handleAddCard = async () => {
         if (!cardName.trim() || !activeListId) return;
 
@@ -337,10 +321,7 @@ const BoardPage = () => {
         }
     };
 
-    // ==========================================
     // CARD DETAILS AND CHECKLIST OPERATIONS
-    // ==========================================
-
     const handleOpenCard = async (card, list) => {
         setSelectedCard({
             ...card,
@@ -451,10 +432,7 @@ const BoardPage = () => {
         }
     };
 
-    // ==========================================
     // RENDER
-    // ==========================================
-
     const normalizedSearch = searchValue.trim().toLowerCase();
     const filteredLists = lists.filter(list =>
         list.name.toLowerCase().includes(normalizedSearch)

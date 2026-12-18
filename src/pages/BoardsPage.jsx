@@ -17,7 +17,7 @@ import {
     deleteBoard,
     getBoards,
     getBoardBackgrounds
-} from '../services/trelloService';
+} from '../services';
 
 import AppHeader from '../components/AppHeader';
 import BoardGrid from '../components/BoardGrid';
