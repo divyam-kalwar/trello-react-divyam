@@ -1,4 +1,4 @@
-
+import { Helmet } from 'react-helmet-async';
 import {
     Layout,
     theme,
@@ -131,6 +131,10 @@ const BoardsPage = () => {
 
     return (
         <Layout>
+             <Helmet>
+                <title>Trello - Home</title>
+            </Helmet>
+
             <AppHeader
                 onBoardsClick={() => navigate('/home')}
                 onCreateBoard={() => setOpen(true)}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Flex, Layout, Input } from 'antd';
+import { Helmet } from 'react-helmet-async';
 
 import {
     getLists,
@@ -440,6 +441,14 @@ const BoardPage = () => {
 
     return (
         <Layout>
+            <Helmet>
+                <title>
+                    {board?.name
+                        ? `Trello - ${board.name}`
+                        : 'Trello - Board'}
+                </title>
+            </Helmet>
+
             <AppHeader
                 onBoardsClick={() => navigate('/home')}
                 searchValue={searchValue}

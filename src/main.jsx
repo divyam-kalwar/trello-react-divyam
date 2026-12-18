@@ -4,12 +4,15 @@ import { createRoot } from 'react-dom/client'
 import { ConfigProvider } from 'antd'
 import './index.css'
 import App from './App.jsx'
+import { HelmetProvider } from 'react-helmet-async'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <BrowserRouter>
       <ConfigProvider theme={{ token: { fontFamily: 'Arial, Helvetica, sans-serif' } }}>
-        <App />
+        <HelmetProvider>
+          <App/>
+        </HelmetProvider>
       </ConfigProvider>
     </BrowserRouter>
   </StrictMode>,
