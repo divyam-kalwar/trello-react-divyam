@@ -51,9 +51,8 @@ A responsive Trello-style board application built with React, Vite, and Ant Desi
    ```env
    VITE_TRELLO_API_KEY=your_trello_api_key
    VITE_TRELLO_TOKEN=your_trello_token
+   VITE_BASE_URL=base_url
    ```
-
-   Create API credentials through [Trello's developer portal](https://trello.com/power-ups/admin). The token must grant the permissions required for the operations performed by this app.
 
 4. Start the development server:
 
@@ -63,24 +62,6 @@ A responsive Trello-style board application built with React, Vite, and Ant Desi
 
 5. Open the local URL displayed by Vite, usually `http://localhost:5173`.
 
-## Available Scripts
-
-| Command | Description |
-| --- | --- |
-| `npm run dev` | Start the Vite development server |
-| `npm run build` | Create a production build in `dist/` |
-| `npm run preview` | Preview the production build locally |
-| `npm run lint` | Run ESLint across the project |
-
-## Application Routes
-
-| Route | Page |
-| --- | --- |
-| `/` | Redirects to `/home` |
-| `/home` | Board overview and board creation |
-| `/home/:boardId` | Board detail view with lists and cards |
-| Any unknown route | Redirects to `/home` |
-
 ## Project Structure
 
 ```text
@@ -89,7 +70,11 @@ src/
   components/     Reusable UI components
   data/           Static board background choices
   pages/          Boards and board detail pages
-  services/       Trello API operations
+  services/       Trello API operations and central export barrel
+    boards/       Board operations
+    cards/        Card operations
+    checklists/   Checklist operations
+    lists/        List operations
   App.jsx         Application routes
   main.jsx        React entry point
 ```
@@ -98,16 +83,7 @@ src/
 
 | Variable | Description |
 | --- | --- |
-| `VITE_TRELLO_API_KEY` | Trello API key used for REST API requests |
-| `VITE_TRELLO_TOKEN` | Trello API token with access to your boards |
+| `VITE_TRELLO_API_KEY` | Trello API key |
+| `VITE_TRELLO_TOKEN` | Trello API token |
+| `VITE_BASE_URL`| Trello base url |
 
-Never commit `.env` or credentials to source control. The repository's `.gitignore` already excludes `.env` files.
-
-## Building for Production
-
-```bash
-npm run build
-npm run preview
-```
-
-The generated `dist/` directory can be deployed to a static hosting provider that supports a single-page application fallback to `index.html`.
