@@ -11,6 +11,8 @@ import {
 import { UserOutlined } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
 import { useState, useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { setBoards, addBoard, removeBoard } from '../features/boardsSlice';
 
 import {
     createBoard,
@@ -28,7 +30,8 @@ const { Content } = Layout;
 const BoardsPage = () => {
     const navigate = useNavigate();
 
-    const [boards, setBoards] = useState([]);
+    const dispatch = useDispatch();
+    const boards = useSelector(state => state.boards.boards);
     const [backgrounds, setBackgrounds] = useState([]);
     const [backgroundsLoading, setBackgroundsLoading] = useState(true);
     const [creating, setCreating] = useState(false);
@@ -54,11 +57,11 @@ const BoardsPage = () => {
                 ]);
 
                 if (isCurrent) {
-                    setBoards(boardData);
+                    dispatch(setBoards(boardData));
                     setBackgrounds(backgroundData);
                 }
             } catch (error) {
-                console.error('Failed to load data:', error);
+                message.error('Failed to load data:', error);
                 message.error('Could not load boards.');
             } finally {
                 if (isCurrent) {
@@ -72,7 +75,7 @@ const BoardsPage = () => {
         return () => {
             isCurrent = false;
         };
-    }, []);
+    }, [dispatch]);
 
     // Create board
     const handleCreateBoard = async (values) => {
@@ -84,12 +87,12 @@ const BoardsPage = () => {
                 values.backgroundId
             );
 
-            setBoards(previous => [...previous, newBoard]);
+            dispatch(addBoard(newBoard));
             setOpen(false);
 
             message.success('Board created successfully!');
         } catch (error) {
-            console.error('Failed to create board:', error);
+            message.error('Failed to create board:', error);
 
             message.error(
                 error.response?.data?.message ||
@@ -106,12 +109,10 @@ const BoardsPage = () => {
 
         try {
             await deleteBoard(boardId);
-            setBoards(previous =>
-                previous.filter(board => board.id !== boardId)
-            );
+            dispatch(removeBoard(boardId))
             message.success('Board deleted successfully.');
         } catch (error) {
-            console.error('Failed to delete board:', error);
+            message.error('Failed to delete board:', error);
             message.error(
                 error.response?.data?.message ||
                 error.message ||
