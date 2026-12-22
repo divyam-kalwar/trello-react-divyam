@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Flex, Layout, Input } from 'antd';
+import { Flex, Layout, Input, message } from 'antd';
 import { Helmet } from 'react-helmet-async';
 
 import {
@@ -25,12 +25,20 @@ import AppHeader from '../components/AppHeader';
 import BoardList from '../components/BoardList';
 import AddListForm from '../components/AddListForm';
 import CardDetailsModal from '../components/CardDetailsModal';
+import { useDispatch, useSelector } from 'react-redux';
+import { setBoard, clearBoard } from '../features/boardSlice';
+import { updateBoard as updateBoardInStore } from '../features/boardsSlice';
+import { setCards, addCard, updateCard, removeCard, clearCardsForList, clearCards } from '../features/cardsSlice';
+import { setLists, addList, updateList, removeList, clearLists } from '../features/listsSlice';
+import { setChecklists, addChecklist, removeChecklist, clearChecklists, clearChecklistsForCard } from '../features/checklistsSlice';
+import { setItems, addItem, updateItem, clearItems, clearItemsForChecklist } from '../features/checkItemsSlice';
 
 const { Content } = Layout;
 
 const BoardPage = () => {
     const { boardId } = useParams();
     const navigate = useNavigate();
+    const dispatch = useDispatch();
 
     // Refs
     const addCardRef = useRef(null);
@@ -40,13 +48,17 @@ const BoardPage = () => {
     const cancelCardBlurRef = useRef(false);
     const cancelBoardBlurRef = useRef(false);
 
+    const board = useSelector(state => state.boardSlice.board);
+    const lists = useSelector(state => state.lists.lists);
+    const cardsByList = useSelector(state => state.cards.cardsByList);
+    const checklistsByCard = useSelector(state => state.checklists.checklistsByCard);
+    const itemsByChecklist = useSelector(state => state.checkItems.itemsByChecklist);
+
     // Board state
-    const [board, setBoard] = useState(null);
     const [isEditingBoardName, setIsEditingBoardName] = useState(false);
     const [boardNameDraft, setBoardNameDraft] = useState('');
 
     // Lists state
-    const [lists, setLists] = useState([]);
     const [listsLoading, setListsLoading] = useState(true);
     const [searchValue, setSearchValue] = useState('');
 
@@ -59,9 +71,6 @@ const BoardPage = () => {
     const [listNameDraft, setListNameDraft] = useState('');
     const [deletingListId, setDeletingListId] = useState(null);
 
-    // Cards state
-    const [cards, setCards] = useState([]);
-
     const [cardName, setCardName] = useState('');
     const [saving, setSaving] = useState(false);
 
@@ -71,7 +80,6 @@ const BoardPage = () => {
 
     // Card details modal state
     const [selectedCard, setSelectedCard] = useState(null);
-    const [cardChecklists, setCardChecklists] = useState([]);
     const [checklistsLoading, setChecklistsLoading] = useState(false);
 
     // FETCH BOARD DATA
@@ -80,9 +88,14 @@ const BoardPage = () => {
 
         const fetchBoardData = async () => {
             setListsLoading(true);
-            setBoard(null);
-            setLists([]);
-            setCards([]);
+            setSelectedCard(null);
+            setChecklistsLoading(false);
+
+            dispatch(clearBoard());
+            dispatch(clearLists());
+            dispatch(clearCards());
+            dispatch(clearChecklists());
+            dispatch(clearItems());
 
             try {
                 const [listsData, cardsData, boardData] =
@@ -94,13 +107,26 @@ const BoardPage = () => {
 
                 if (!isActive) return;
 
-                setLists(listsData);
-                setCards(cardsData);
-                setBoard(boardData);
+                dispatch(setLists(listsData));
+                dispatch(setBoard(boardData));
+
+                const groupedCards = {};
+                cardsData.forEach(card => {
+                    if (!groupedCards[card.listId]) {
+                        groupedCards[card.listId] = [];
+                    }
+
+                    groupedCards[card.listId].push(card);
+                });
+
+                Object.entries(groupedCards).forEach(([listId, listCards]) => {
+                    dispatch(setCards({ listId, cards: listCards }));
+                });
 
             } catch (error) {
                 if (isActive) {
                     console.error('Failed to fetch board data:', error);
+                    message.error('Failed to fetch board data');
                 }
             } finally {
                 if (isActive) {
@@ -114,7 +140,7 @@ const BoardPage = () => {
         return () => {
             isActive = false;
         };
-    }, [boardId]);
+    }, [boardId, dispatch]);
 
     // CLICK OUTSIDE AND ESCAPE HANDLERS
     useEffect(() => {
@@ -168,13 +194,18 @@ const BoardPage = () => {
         try {
             const updatedBoard = await updateBoardName(boardId, newName);
 
-            setBoard(previousBoard => ({
-                ...previousBoard,
+            dispatch(setBoard({
+                ...board,
                 name: updatedBoard.name
+            }));
+            dispatch(updateBoardInStore({
+                boardId,
+                updates: { name: updatedBoard.name }
             }));
 
         } catch (error) {
             console.error('Failed to rename board:', error);
+            message.error('Failed to rename board');
         }
     };
 
@@ -190,16 +221,14 @@ const BoardPage = () => {
                 boardId
             );
 
-            setLists(previousLists => [
-                ...previousLists,
-                newList
-            ]);
+            dispatch(addList(newList));
 
             setNewListName('');
             setIsAddingList(false);
 
         } catch (error) {
             console.error('Failed to create list:', error);
+            message.error('Failed to create list');
         } finally {
             setSavingList(false);
         }
@@ -215,16 +244,14 @@ const BoardPage = () => {
         try {
             const updatedList = await updateListName(listId, newName);
 
-            setLists(previousLists =>
-                previousLists.map(list =>
-                    list.id === listId
-                        ? { ...list, name: updatedList.name }
-                        : list
-                )
-            );
+            dispatch(updateList({
+                listId,
+                updates: { name: updatedList.name }
+            }));
 
         } catch (error) {
             console.error('Failed to rename list:', error);
+            message.error('Failed to rename list');
         }
     };
 
@@ -232,11 +259,19 @@ const BoardPage = () => {
         try {
             setDeletingListId(listId);
 
+            const cardsInList = cardsByList[listId] || [];
             await archiveList(listId);
 
-            setLists(previousLists =>
-                previousLists.filter(list => list.id !== listId)
-            );
+            dispatch(removeList(listId));
+            dispatch(clearCardsForList(listId));
+
+            cardsInList.forEach(card => {
+                const cardChecklists = checklistsByCard[card.id] || [];
+                dispatch(clearChecklistsForCard(card.id));
+                cardChecklists.forEach(checklist => {
+                    dispatch(clearItemsForChecklist(checklist.id));
+                });
+            });
 
             if (activeListId === listId) {
                 setActiveListId(null);
@@ -250,6 +285,7 @@ const BoardPage = () => {
 
         } catch (error) {
             console.error('Failed to delete list:', error);
+            message.error('Failed to delete list');
         } finally {
             setDeletingListId(null);
         }
@@ -267,21 +303,23 @@ const BoardPage = () => {
                 activeListId
             );
 
-            setCards(previousCards => [
-                ...previousCards,
-                newCard
-            ]);
+            dispatch(addCard({
+                listId: activeListId,
+                card: newCard
+            }));
 
             setCardName('');
             setActiveListId(null);
 
         } catch (error) {
             console.error('Failed to create card:', error);
+            message.error('Failed to create card');
         } finally {
             setSaving(false);
         }
     };
 
+    // UPDATE CARD
     const handleSaveCardName = async (cardId) => {
         const newName = cardNameDraft.trim();
 
@@ -292,16 +330,14 @@ const BoardPage = () => {
         try {
             const updatedCard = await updateCardName(cardId, newName);
 
-            setCards(previousCards =>
-                previousCards.map(card =>
-                    card.id === cardId
-                        ? { ...card, name: updatedCard.name }
-                        : card
-                )
-            );
+            dispatch(updateCard({
+                cardId,
+                updates: { name: updatedCard.name }
+            }));
 
         } catch (error) {
             console.error('Failed to rename card:', error);
+            message.error('Failed to rename card');
         }
     };
 
@@ -311,12 +347,16 @@ const BoardPage = () => {
 
             await deleteCard(cardId);
 
-            setCards(previousCards =>
-                previousCards.filter(card => card.id !== cardId)
-            );
+            const cardChecklists = checklistsByCard[cardId] || [];
+            dispatch(removeCard(cardId));
+            dispatch(clearChecklistsForCard(cardId));
+            cardChecklists.forEach(checklist => {
+                dispatch(clearItemsForChecklist(checklist.id));
+            });
 
         } catch (error) {
             console.error('Failed to delete card:', error);
+            message.error('Failed to delete card');
         } finally {
             setDeletingCardId(null);
         }
@@ -329,16 +369,34 @@ const BoardPage = () => {
             listName: list.name
         });
 
-        setCardChecklists([]);
         setChecklistsLoading(true);
 
         try {
             const data = await getCardChecklists(card.id);
 
-            setCardChecklists(data);
+            const checklistRecords = data.map(checklist => {
+                const checklistRecord = { ...checklist };
+
+                delete checklistRecord.checkItems;
+
+                return checklistRecord;
+            });
+
+            dispatch(setChecklists({
+                cardId: card.id,
+                checklists: checklistRecords
+            }));
+
+            data.forEach(checklist => {
+                dispatch(setItems({
+                    checklistId: checklist.id,
+                    items: checklist.checkItems || []
+                }));
+            });
 
         } catch (error) {
             console.error('Failed to fetch checklists:', error);
+            message.error('Failed to fetch checklists');
         } finally {
             setChecklistsLoading(false);
         }
@@ -348,16 +406,20 @@ const BoardPage = () => {
         if (!selectedCard) return;
 
         try {
-            await createChecklist(selectedCard.id, name);
+            const newChecklist = await createChecklist(selectedCard.id, name);
 
-            const updatedChecklists = await getCardChecklists(
-                selectedCard.id
-            );
-
-            setCardChecklists(updatedChecklists);
-
+            const { checkItems = [], ...checklistRecord } = newChecklist;
+            dispatch(addChecklist({
+                cardId: selectedCard.id,
+                checklist: checklistRecord
+            }));
+            dispatch(setItems({
+                checklistId: newChecklist.id,
+                items: checkItems
+            }));
         } catch (error) {
             console.error('Failed to create checklist:', error);
+            message.error('Failed to create checklist');
         }
     };
 
@@ -370,24 +432,15 @@ const BoardPage = () => {
                 name
             );
 
-            setCardChecklists(previousChecklists =>
-                previousChecklists.map(checklist =>
-                    checklist.id === checklistId
-                        ? {
-                            ...checklist,
-                            checkItems: [
-                                ...(checklist.checkItems || []),
-                                newItem
-                            ]
-                        }
-                        : checklist
-                )
-            );
+            dispatch(addItem({
+                checklistId,
+                item: newItem
+            }));
 
             return true;
-
         } catch (error) {
             console.error('Failed to create checklist item:', error);
+            message.error('Failed to create checklist item');
             return false;
         }
     };
@@ -402,19 +455,23 @@ const BoardPage = () => {
                 state
             );
 
-            setCardChecklists(previousChecklists =>
-                previousChecklists.map(checklist => ({
-                    ...checklist,
-                    checkItems: checklist.checkItems?.map(item =>
-                        item.id === checkItemId
-                            ? { ...item, state }
-                            : item
-                    )
-                }))
+            const checklist = (checklistsByCard[selectedCard.id] || []).find(
+                item => (itemsByChecklist[item.id] || []).some(
+                    checkItem => checkItem.id === checkItemId
+                )
             );
+
+            if (checklist) {
+                dispatch(updateItem({
+                    checklistId: checklist.id,
+                    itemId: checkItemId,
+                    state
+                }));
+            }
 
         } catch (error) {
             console.error('Failed to update checklist item:', error);
+            message.error('Failed to update checklist item');
         }
     };
 
@@ -422,16 +479,24 @@ const BoardPage = () => {
         try {
             await deleteChecklist(checklistId);
 
-            setCardChecklists(previousChecklists =>
-                previousChecklists.filter(
-                    checklist => checklist.id !== checklistId
-                )
-            );
+            dispatch(removeChecklist({
+                cardId: selectedCard.id,
+                checklistId
+            }));
 
+            dispatch(clearItemsForChecklist(checklistId));
         } catch (error) {
             console.error('Failed to delete checklist:', error);
         }
     };
+
+    // Rebuild the nested shape expected by CardDetailsModal from the two Redux slices.
+    const cardChecklists = selectedCard
+        ? (checklistsByCard[selectedCard.id] || []).map(checklist => ({
+            ...checklist,
+            checkItems: itemsByChecklist[checklist.id] || []
+        }))
+        : [];
 
     // RENDER
     const normalizedSearch = searchValue.trim().toLowerCase();
@@ -542,9 +607,7 @@ const BoardPage = () => {
                         <BoardList
                             key={list.id}
                             list={list}
-                            cards={cards.filter(
-                                card => card.listId === list.id
-                            )}
+                            cards={cardsByList[list.id] || []}
                             editingListId={editingListId}
                             listNameDraft={listNameDraft}
                             cancelListBlurRef={cancelListBlurRef}
@@ -620,7 +683,6 @@ const BoardPage = () => {
                 loading={checklistsLoading}
                 onClose={() => {
                     setSelectedCard(null);
-                    setCardChecklists([]);
                 }}
                 onAddChecklist={handleAddChecklist}
                 onAddChecklistItem={handleAddChecklistItem}

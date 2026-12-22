@@ -1,8 +1,19 @@
-import { configureStore } from "@reduxjs/toolkit";
+import { configureStore } from '@reduxjs/toolkit';
+
+import boardReducer from '../features/boardSlice';
 import boardsReducer from '../features/boardsSlice';
+import listsReducer from '../features/listsSlice';
+import cardsReducer from '../features/cardsSlice';
+import checklistsReducer from '../features/checklistsSlice';
+import checkItemsReducer from '../features/checkItemsSlice';
 
 export const store = configureStore({
     reducer: {
-        boards: boardsReducer
+        boardSlice: boardReducer,
+        boards: boardsReducer,
+        lists: listsReducer,
+        cards: cardsReducer,
+        checklists: checklistsReducer,
+        checkItems: checkItemsReducer
     }
 });
