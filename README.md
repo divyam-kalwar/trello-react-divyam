@@ -12,6 +12,7 @@ A responsive Trello-style board application built with React, Vite, and Ant Desi
 - Create, rename, open, and delete cards
 - Add checklists and checklist items to cards
 - Mark checklist items complete or incomplete
+- Track checklist completion with a progress bar that updates as items are checked or unchecked
 - Responsive desktop and compact mobile navigation
 
 ## Tech Stack
@@ -19,6 +20,7 @@ A responsive Trello-style board application built with React, Vite, and Ant Desi
 - React 19
 - Vite 8
 - React Router
+- Redux Toolkit and React Redux for application state
 - Ant Design
 - Axios
 - Trello REST API
@@ -67,8 +69,10 @@ A responsive Trello-style board application built with React, Vite, and Ant Desi
 ```text
 src/
   api/            Trello Axios client
+  app/            Redux store configuration
   components/     Reusable UI components
   data/           Static board background choices
+  features/       Redux slices for boards, lists, cards, and checklists
   pages/          Boards and board detail pages
   services/       Trello API operations and central export barrel
     boards/       Board operations
@@ -85,5 +89,5 @@ src/
 | --- | --- |
 | `VITE_TRELLO_API_KEY` | Trello API key |
 | `VITE_TRELLO_TOKEN` | Trello API token |
-| `VITE_BASE_URL`| Trello base url |
+| `VITE_BASE_URL` | Trello REST API base URL (for example, `https://api.trello.com/1`) |
 
