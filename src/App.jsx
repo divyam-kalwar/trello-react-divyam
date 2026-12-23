@@ -1,6 +1,6 @@
-import { Routes, Route, Navigate } from 'react-router-dom'
-import BoardsPage from './pages/BoardsPage'
-import BoardPage from './pages/BoardPage'
+import { Routes, Route, Navigate } from 'react-router-dom';
+import BoardsPage from './pages/BoardsPage';
+import BoardPage from './pages/BoardPage';
 
 const App = () => {
   return (
@@ -25,7 +25,7 @@ const App = () => {
         element={<Navigate to="/home" replace />}
       />
     </Routes>
-  )
-}
+  );
+};
 
-export default App
+export default App;

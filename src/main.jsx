@@ -20,4 +20,4 @@ createRoot(document.getElementById('root')).render(
       </BrowserRouter>
     </Provider>
   </StrictMode>,
-)
+);

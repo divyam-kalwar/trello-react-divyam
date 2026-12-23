@@ -8,12 +8,12 @@ import checklistsReducer from '../features/checklistsSlice';
 import checkItemsReducer from '../features/checkItemsSlice';
 
 export const store = configureStore({
-    reducer: {
-        boardSlice: boardReducer,
-        boards: boardsReducer,
-        lists: listsReducer,
-        cards: cardsReducer,
-        checklists: checklistsReducer,
-        checkItems: checkItemsReducer
-    }
+  reducer: {
+    boardSlice: boardReducer,
+    boards: boardsReducer,
+    lists: listsReducer,
+    cards: cardsReducer,
+    checklists: checklistsReducer,
+    checkItems: checkItemsReducer,
+  },
 });
