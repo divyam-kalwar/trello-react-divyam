@@ -448,28 +448,39 @@ const BoardPage = () => {
     const handleToggleChecklistItem = async (checkItemId, state) => {
         if (!selectedCard) return;
 
+        const checklist = (checklistsByCard[selectedCard.id] || []).find(
+            item => (itemsByChecklist[item.id] || []).some(
+                checkItem => checkItem.id === checkItemId
+            )
+        );
+        const checkItem = checklist
+            ? (itemsByChecklist[checklist.id] || []).find(
+                item => item.id === checkItemId
+            )
+            : null;
+
+        if (!checklist || !checkItem) return;
+
+        const previousState = checkItem.state;
+        dispatch(updateItem({
+            checklistId: checklist.id,
+            itemId: checkItemId,
+            state
+        }));
+
         try {
             await updateCardCheckItem(
                 selectedCard.id,
                 checkItemId,
                 state
             );
-
-            const checklist = (checklistsByCard[selectedCard.id] || []).find(
-                item => (itemsByChecklist[item.id] || []).some(
-                    checkItem => checkItem.id === checkItemId
-                )
-            );
-
-            if (checklist) {
-                dispatch(updateItem({
-                    checklistId: checklist.id,
-                    itemId: checkItemId,
-                    state
-                }));
-            }
-
         } catch (error) {
+            dispatch(updateItem({
+                checklistId: checklist.id,
+                itemId: checkItemId,
+                state: previousState,
+                expectedState: state
+            }));
             console.error('Failed to update checklist item:', error);
             message.error('Failed to update checklist item');
         }

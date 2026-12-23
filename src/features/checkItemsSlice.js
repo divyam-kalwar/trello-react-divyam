@@ -26,12 +26,17 @@ const checkItemsSlice = createSlice({
             ).filter(item => item.id !== itemId);
         },
         updateItem: (state, action) => {
-            const { checklistId, itemId, state: itemState } = action.payload;
+            const {
+                checklistId,
+                itemId,
+                state: itemState,
+                expectedState
+            } = action.payload;
             const item = (state.itemsByChecklist[checklistId] || []).find(
                 entry => entry.id === itemId
             );
 
-            if (item) {
+            if (item && (expectedState === undefined || item.state === expectedState)) {
                 item.state = itemState;
             }
         },

@@ -118,7 +118,7 @@ const CardDetailsModal = ({
                                             <Progress
                                                 percent={percentage}
                                                 size="small"
-                                                showInfo={false}
+                                                showInfo
                                                 style={{ flex: 1, margin: 0 }}
                                             />
                                         </Flex>
