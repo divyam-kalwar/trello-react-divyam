@@ -26,6 +26,12 @@ import BoardList from '../components/BoardList';
 import AddListForm from '../components/AddListForm';
 import CardDetailsModal from '../components/CardDetailsModal';
 import { useDispatch, useSelector } from 'react-redux';
+import type { AppDispatch, RootState } from '../app/store';
+import type { Board } from '../types/board';
+import type { Card } from '../types/card';
+import type { List } from '../types/list';
+import type { CheckList, ChecklistResponse } from '../types/checklist';
+import type { CheckItem } from '../types/checkItem';
 import { setBoard, clearBoard } from '../features/boardSlice';
 import { updateBoard as updateBoardInStore } from '../features/boardsSlice';
 import { setCards, addCard, updateCard, removeCard, clearCardsForList, clearCards } from '../features/cardsSlice';
@@ -36,23 +42,23 @@ import { setItems, addItem, updateItem, clearItems, clearItemsForChecklist } fro
 const { Content } = Layout;
 
 const BoardPage = () => {
-  const { boardId } = useParams();
+  const { boardId } = useParams<{ boardId: string }>();
   const navigate = useNavigate();
-  const dispatch = useDispatch();
+  const dispatch = useDispatch<AppDispatch>();
 
   // Refs
-  const addCardRef = useRef(null);
-  const addListRef = useRef(null);
+  const addCardRef = useRef<HTMLDivElement>(null);
+  const addListRef = useRef<HTMLDivElement>(null);
 
   const cancelListBlurRef = useRef(false);
   const cancelCardBlurRef = useRef(false);
   const cancelBoardBlurRef = useRef(false);
 
-  const board = useSelector(state => state.boardSlice.board);
-  const lists = useSelector(state => state.lists.lists);
-  const cardsByList = useSelector(state => state.cards.cardsByList);
-  const checklistsByCard = useSelector(state => state.checklists.checklistsByCard);
-  const itemsByChecklist = useSelector(state => state.checkItems.itemsByChecklist);
+  const board = useSelector((state: RootState) => state.boardSlice.board);
+  const lists = useSelector((state: RootState) => state.lists.lists);
+  const cardsByList = useSelector((state: RootState) => state.cards.cardsByList);
+  const checklistsByCard = useSelector((state: RootState) => state.checklists.checklistsByCard);
+  const itemsByChecklist = useSelector((state: RootState) => state.checkItems.itemsByChecklist);
 
   // Board state
   const [isEditingBoardName, setIsEditingBoardName] = useState(false);
@@ -62,29 +68,32 @@ const BoardPage = () => {
   const [listsLoading, setListsLoading] = useState(true);
   const [searchValue, setSearchValue] = useState('');
 
-  const [activeListId, setActiveListId] = useState(null);
+  const [activeListId, setActiveListId] = useState<string | null>(null);
   const [isAddingList, setIsAddingList] = useState(false);
   const [newListName, setNewListName] = useState('');
   const [savingList, setSavingList] = useState(false);
 
-  const [editingListId, setEditingListId] = useState(null);
+  const [editingListId, setEditingListId] = useState<string | null>(null);
   const [listNameDraft, setListNameDraft] = useState('');
-  const [deletingListId, setDeletingListId] = useState(null);
+  const [deletingListId, setDeletingListId] = useState<string | null>(null);
 
   const [cardName, setCardName] = useState('');
   const [saving, setSaving] = useState(false);
 
-  const [editingCardId, setEditingCardId] = useState(null);
+  const [editingCardId, setEditingCardId] = useState<string | null>(null);
   const [cardNameDraft, setCardNameDraft] = useState('');
-  const [deletingCardId, setDeletingCardId] = useState(null);
+  const [deletingCardId, setDeletingCardId] = useState<string | null>(null);
 
   // Card details modal state
-  const [selectedCard, setSelectedCard] = useState(null);
+  const [selectedCard, setSelectedCard] = useState<(Card & { listName: string }) | null>(null);
   const [checklistsLoading, setChecklistsLoading] = useState(false);
 
   // FETCH BOARD DATA
   useEffect(() => {
     let isActive = true;
+    if (!boardId) return () => {
+      isActive = false;
+    };
 
     const fetchBoardData = async () => {
       setListsLoading(true);
@@ -110,17 +119,14 @@ const BoardPage = () => {
         dispatch(setLists(listsData));
         dispatch(setBoard(boardData));
 
-        const groupedCards = {};
+        const groupedCards: Record<string, Card[]> = {};
         cardsData.forEach(card => {
-          if (!groupedCards[card.listId]) {
-            groupedCards[card.listId] = [];
-          }
-
-          groupedCards[card.listId].push(card);
+          const existingCards = groupedCards[card.listId] || [];
+          groupedCards[card.listId] = [...existingCards, card];
         });
 
         Object.entries(groupedCards).forEach(([listId, listCards]) => {
-          dispatch(setCards({ listId, cards: listCards }));
+          dispatch(setCards({ listId, cards: listCards || [] }));
         });
 
       } catch (error) {
@@ -144,11 +150,12 @@ const BoardPage = () => {
 
   // CLICK OUTSIDE AND ESCAPE HANDLERS
   useEffect(() => {
-    const handleClickOutside = (event) => {
+    const handleClickOutside = (event: MouseEvent) => {
       if (
         activeListId &&
                 addCardRef.current &&
-                !addCardRef.current.contains(event.target)
+                (event.target instanceof Node &&
+                  !addCardRef.current.contains(event.target))
       ) {
         setActiveListId(null);
         setCardName('');
@@ -157,14 +164,15 @@ const BoardPage = () => {
       if (
         isAddingList &&
                 addListRef.current &&
-                !addListRef.current.contains(event.target)
+                (event.target instanceof Node &&
+                  !addListRef.current.contains(event.target))
       ) {
         setIsAddingList(false);
         setNewListName('');
       }
     };
 
-    const handleEscape = (event) => {
+    const handleEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setActiveListId(null);
         setCardName('');
@@ -185,11 +193,12 @@ const BoardPage = () => {
 
   // BOARD OPERATIONS
   const handleSaveBoardName = async () => {
+    if (!boardId) return;
     const newName = boardNameDraft.trim();
 
     setIsEditingBoardName(false);
 
-    if (!newName || newName === board?.name) return;
+    if (!board || !newName || newName === board.name) return;
 
     try {
       const updatedBoard = await updateBoardName(boardId, newName);
@@ -211,6 +220,7 @@ const BoardPage = () => {
 
   // LIST OPERATIONS
   const handleAddList = async () => {
+    if (!boardId) return;
     if (!newListName.trim()) return;
 
     try {
@@ -234,7 +244,7 @@ const BoardPage = () => {
     }
   };
 
-  const handleSaveListName = async (listId) => {
+  const handleSaveListName = async (listId: string) => {
     const newName = listNameDraft.trim();
 
     setEditingListId(null);
@@ -255,7 +265,7 @@ const BoardPage = () => {
     }
   };
 
-  const handleDeleteList = async (listId) => {
+  const handleDeleteList = async (listId: string) => {
     try {
       setDeletingListId(listId);
 
@@ -320,7 +330,7 @@ const BoardPage = () => {
   };
 
   // UPDATE CARD
-  const handleSaveCardName = async (cardId) => {
+  const handleSaveCardName = async (cardId: string) => {
     const newName = cardNameDraft.trim();
 
     setEditingCardId(null);
@@ -341,7 +351,7 @@ const BoardPage = () => {
     }
   };
 
-  const handleDeleteCard = async (cardId) => {
+  const handleDeleteCard = async (cardId: string) => {
     try {
       setDeletingCardId(cardId);
 
@@ -363,7 +373,7 @@ const BoardPage = () => {
   };
 
   // CARD DETAILS AND CHECKLIST OPERATIONS
-  const handleOpenCard = async (card, list) => {
+  const handleOpenCard = async (card: Card, list: List) => {
     setSelectedCard({
       ...card,
       listName: list.name,
@@ -374,7 +384,7 @@ const BoardPage = () => {
     try {
       const data = await getCardChecklists(card.id);
 
-      const checklistRecords = data.map(checklist => {
+      const checklistRecords: CheckList[] = data.map(checklist => {
         const checklistRecord = { ...checklist };
 
         delete checklistRecord.checkItems;
@@ -402,7 +412,7 @@ const BoardPage = () => {
     }
   };
 
-  const handleAddChecklist = async (name) => {
+  const handleAddChecklist = async (name: string) => {
     if (!selectedCard) return;
 
     try {
@@ -423,7 +433,7 @@ const BoardPage = () => {
     }
   };
 
-  const handleAddChecklistItem = async (checklistId, name) => {
+  const handleAddChecklistItem = async (checklistId: string, name: string): Promise<boolean> => {
     if (!selectedCard) return false;
 
     try {
@@ -445,7 +455,7 @@ const BoardPage = () => {
     }
   };
 
-  const handleToggleChecklistItem = async (checkItemId, state) => {
+  const handleToggleChecklistItem = async (checkItemId: string, state: CheckItem['state']) => {
     if (!selectedCard) return;
 
     const checklist = (checklistsByCard[selectedCard.id] || []).find(
@@ -486,7 +496,8 @@ const BoardPage = () => {
     }
   };
 
-  const handleDeleteChecklist = async (checklistId) => {
+  const handleDeleteChecklist = async (checklistId: string) => {
+    if (!selectedCard) return;
     try {
       await deleteChecklist(checklistId);
 

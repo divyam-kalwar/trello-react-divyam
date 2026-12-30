@@ -1,7 +1,42 @@
-import { Button, Card, Flex, Input, Popconfirm, Typography } from 'antd';
+import { Button, Card as AntCard, Flex, Input, Popconfirm, Typography } from 'antd';
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import BoardItem from './BoardItem';
 import AddCardForm from './AddCardForm';
+import type { MutableRefObject, RefObject } from 'react';
+import type { Card } from '../types/card';
+import type { List } from '../types/list';
+
+interface BoardListProps {
+  list: List;
+  cards: Card[];
+  editingListId: string | null;
+  listNameDraft: string;
+  cancelListBlurRef: MutableRefObject<boolean>;
+  editingCardId: string | null;
+  cardNameDraft: string;
+  cancelCardBlurRef: MutableRefObject<boolean>;
+  activeListId: string | null;
+  cardName: string;
+  saving: boolean;
+  addCardRef: RefObject<HTMLDivElement | null>;
+  onListDraftChange: (name: string) => void;
+  onSaveListName: (listId: string) => void;
+  onStartEditingList: (list: List) => void;
+  onCancelEditingList: () => void;
+  onCardDraftChange: (name: string) => void;
+  onSaveCardName: (cardId: string) => void;
+  onStartEditingCard: (card: Card) => void;
+  onCancelEditingCard: () => void;
+  onCardNameChange: (name: string) => void;
+  onAddCard: () => void;
+  onStartAddingCard: (listId: string) => void;
+  onCancelAddingCard: () => void;
+  onDeleteCard: (cardId: string) => void;
+  deletingCardId: string | null;
+  onOpenCard: (card: Card, list: List) => void;
+  onDeleteList: (listId: string) => void;
+  deletingList: boolean;
+}
 
 const listDeleteButtonStyle = {
   display: 'flex',
@@ -45,8 +80,8 @@ const BoardList = ({
   onOpenCard,
   onDeleteList,
   deletingList,
-}) => (
-  <Card
+}: BoardListProps) => (
+  <AntCard
     variant="borderless"
     style={{
       flex: '0 0 280px',
@@ -154,7 +189,7 @@ const BoardList = ({
         Add a card
       </Flex>
     )}
-  </Card>
+  </AntCard>
 );
 
 export default BoardList;

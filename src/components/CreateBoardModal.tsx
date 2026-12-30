@@ -1,5 +1,18 @@
 
 import { Alert, Form, Input, Modal, Select } from 'antd';
+import type { FormInstance } from 'antd';
+import type { BoardBackground } from '../data/boardBackgrounds';
+
+interface CreateBoardModalProps {
+  open: boolean;
+  form: FormInstance<{ name: string; backgroundId: string }>;
+  onCancel: () => void;
+  onCreate: (values: { name: string; backgroundId: string }) => void;
+  backgrounds: BoardBackground[];
+  backgroundsLoading: boolean;
+  backgroundsMessage: string;
+  creating: boolean;
+}
 
 const CreateBoardModal = ({
   open,
@@ -10,7 +23,7 @@ const CreateBoardModal = ({
   backgroundsLoading,
   backgroundsMessage,
   creating,
-}) => {
+}: CreateBoardModalProps) => {
   const backgroundOptions = backgrounds.map(background => ({
     value: background.image,
     label: (

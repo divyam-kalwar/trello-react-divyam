@@ -1,5 +1,11 @@
 
-const boardBackgrounds = [
+export interface BoardBackground {
+  id: string;
+  name: string;
+  image: string;
+}
+
+const boardBackgrounds: BoardBackground[] = [
   {
     id: 'ocean',
     name: 'Ocean',

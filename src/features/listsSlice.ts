@@ -1,18 +1,23 @@
-import { createSlice } from '@reduxjs/toolkit';
+import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import type { List } from '../types/list';
+
+interface ListsState {
+  lists: List[];
+}
+
+const initialState: ListsState = { lists: [] };
 
 const listSlice = createSlice({
   name: 'lists',
-  initialState: {
-    lists: [],
-  },
+  initialState,
   reducers: {
-    setLists: (state, action) => {
+    setLists: (state, action: PayloadAction<List[]>) => {
       state.lists = action.payload;
     },
-    addList: (state, action) => {
+    addList: (state, action: PayloadAction<List>) => {
       state.lists.push(action.payload);
     },
-    updateList: (state, action) => {
+    updateList: (state, action: PayloadAction<{ listId: string; updates: Partial<List> }>) => {
       const { listId, updates } = action.payload;
       const list = state.lists.find(item => item.id === listId);
 
@@ -20,7 +25,7 @@ const listSlice = createSlice({
         Object.assign(list, updates);
       }
     },
-    removeList: (state, action) => {
+    removeList: (state, action: PayloadAction<string>) => {
       state.lists = state.lists.filter(
         list => list.id !== action.payload,
       );

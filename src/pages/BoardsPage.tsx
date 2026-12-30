@@ -24,22 +24,26 @@ import {
 import AppHeader from '../components/AppHeader';
 import BoardGrid from '../components/BoardGrid';
 import CreateBoardModal from '../components/CreateBoardModal';
+import type { Board } from '../types/board';
+import type { BoardBackground } from '../data/boardBackgrounds';
+import type { AppDispatch, RootState } from '../app/store';
+import axios from 'axios';
 
 const { Content } = Layout;
 
 const BoardsPage = () => {
   const navigate = useNavigate();
 
-  const dispatch = useDispatch();
-  const boards = useSelector(state => state.boards.boards);
-  const [backgrounds, setBackgrounds] = useState([]);
+  const dispatch = useDispatch<AppDispatch>();
+  const boards = useSelector((state: RootState) => state.boards.boards);
+  const [backgrounds, setBackgrounds] = useState<BoardBackground[]>([]);
   const [backgroundsLoading, setBackgroundsLoading] = useState(true);
   const [creating, setCreating] = useState(false);
-  const [deletingBoardId, setDeletingBoardId] = useState(null);
+  const [deletingBoardId, setDeletingBoardId] = useState<string | null>(null);
   const [searchValue, setSearchValue] = useState('');
   const [open, setOpen] = useState(false);
 
-  const [form] = Form.useForm();
+  const [form] = Form.useForm<{ name: string; backgroundId: string }>();
 
   const {
     token: { colorBgContainer, borderRadiusLG },
@@ -61,7 +65,7 @@ const BoardsPage = () => {
           setBackgrounds(backgroundData);
         }
       } catch (error) {
-        message.error('Failed to load data:', error);
+        message.error(error instanceof Error ? error.message : 'Failed to load data');
         message.error('Could not load boards.');
       } finally {
         if (isCurrent) {
@@ -78,7 +82,7 @@ const BoardsPage = () => {
   }, [dispatch]);
 
   // Create board
-  const handleCreateBoard = async (values) => {
+  const handleCreateBoard = async (values: { name: string; backgroundId: string }) => {
     setCreating(true);
 
     try {
@@ -92,19 +96,21 @@ const BoardsPage = () => {
 
       message.success('Board created successfully!');
     } catch (error) {
-      message.error('Failed to create board:', error);
+      message.error('Failed to create board');
 
       message.error(
-        error.response?.data?.message ||
-                error.message ||
-                'Could not create board.',
+        axios.isAxiosError(error)
+          ? error.response?.data?.message || error.message
+          : error instanceof Error
+            ? error.message
+            : 'Could not create board.',
       );
     } finally {
       setCreating(false);
     }
   };
 
-  const handleDeleteBoard = async (boardId) => {
+  const handleDeleteBoard = async (boardId: string) => {
     setDeletingBoardId(boardId);
 
     try {
@@ -112,11 +118,13 @@ const BoardsPage = () => {
       dispatch(removeBoard(boardId));
       message.success('Board deleted successfully.');
     } catch (error) {
-      message.error('Failed to delete board:', error);
+      message.error('Failed to delete board');
       message.error(
-        error.response?.data?.message ||
-                error.message ||
-                'Could not delete board.',
+        axios.isAxiosError(error)
+          ? error.response?.data?.message || error.message
+          : error instanceof Error
+            ? error.message
+            : 'Could not delete board.',
       );
     } finally {
       setDeletingBoardId(null);

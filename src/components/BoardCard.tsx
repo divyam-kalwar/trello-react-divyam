@@ -1,9 +1,17 @@
 import { Button, Card, Col, Popconfirm } from 'antd';
 import { DeleteOutlined } from '@ant-design/icons';
+import type { Board } from '../types/board';
+
+interface BoardCardProps {
+  board: Board;
+  onClick: () => void;
+  onDelete: () => void;
+  deleting: boolean;
+}
 
 const { Meta } = Card;
 
-const BoardCard = ({ board, onClick, onDelete, deleting }) => {
+const BoardCard = ({ board, onClick, onDelete, deleting }: BoardCardProps) => {
   return (
     <Col xs={24} sm={12} md={8} lg={6} xl={4}>
       <Card
@@ -63,7 +71,7 @@ const BoardCard = ({ board, onClick, onDelete, deleting }) => {
           </div>
         }
         onClick={event => {
-          if (!event.currentTarget.contains(event.target)) return;
+          if (event.target instanceof Node && !event.currentTarget.contains(event.target)) return;
           onClick();
         }}
       >

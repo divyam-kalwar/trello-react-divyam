@@ -1,4 +1,16 @@
 import { Button, Card, Flex, Input } from 'antd';
+import type { RefObject } from 'react';
+
+interface AddListFormProps {
+  containerRef: RefObject<HTMLDivElement | null>;
+  isAdding: boolean;
+  name: string;
+  saving: boolean;
+  onNameChange: (name: string) => void;
+  onAdd: () => void;
+  onStartAdding: () => void;
+  onCancel: () => void;
+}
 
 const AddListForm = ({
   containerRef,
@@ -9,7 +21,7 @@ const AddListForm = ({
   onAdd,
   onStartAdding,
   onCancel,
-}) => (
+}: AddListFormProps) => (
   isAdding ? (
     <Card
       ref={containerRef}

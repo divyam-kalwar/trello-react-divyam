@@ -1,16 +1,21 @@
-import { createSlice } from '@reduxjs/toolkit';
+import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import type { CheckList } from '../types/checklist';
+
+interface ChecklistsState {
+  checklistsByCard: Record<string, CheckList[]>;
+}
+
+const initialState: ChecklistsState = { checklistsByCard: {} };
 
 const checklistsSlice = createSlice({
   name: 'checklists',
-  initialState: {
-    checklistsByCard: {},
-  },
+  initialState,
   reducers: {
-    setChecklists: (state, action) => {
+    setChecklists: (state, action: PayloadAction<{ cardId: string; checklists: CheckList[] }>) => {
       const { cardId, checklists } = action.payload;
       state.checklistsByCard[cardId] = checklists;
     },
-    addChecklist: (state, action) => {
+    addChecklist: (state, action: PayloadAction<{ cardId: string; checklist: CheckList }>) => {
       const { cardId, checklist } = action.payload;
 
       if (!state.checklistsByCard[cardId]) {
@@ -19,13 +24,13 @@ const checklistsSlice = createSlice({
 
       state.checklistsByCard[cardId].push(checklist);
     },
-    removeChecklist: (state, action) => {
+    removeChecklist: (state, action: PayloadAction<{ cardId: string; checklistId: string }>) => {
       const { cardId, checklistId } = action.payload;
       state.checklistsByCard[cardId] = (
         state.checklistsByCard[cardId] || []
       ).filter(checklist => checklist.id !== checklistId);
     },
-    clearChecklistsForCard: (state, action) => {
+    clearChecklistsForCard: (state, action: PayloadAction<string>) => {
       delete state.checklistsByCard[action.payload];
     },
     clearChecklists: state => {

@@ -1,7 +1,23 @@
 
 import { useEffect, useRef } from 'react';
-import { Card, Flex, Input } from 'antd';
+import { Card as AntCard, Flex, Input } from 'antd';
 import { DeleteOutlined } from '@ant-design/icons';
+import type { MutableRefObject, MouseEvent } from 'react';
+import type { Card } from '../types/card';
+
+interface BoardItemProps {
+  card: Card;
+  isEditing: boolean;
+  draft: string;
+  cancelBlurRef: MutableRefObject<boolean>;
+  onDraftChange: (draft: string) => void;
+  onStartEditing: (card: Card) => void;
+  onSave: (cardId: string) => void;
+  onCancelEditing: () => void;
+  onDelete: (cardId: string) => void;
+  isDeleting: boolean;
+  onOpen: () => void;
+}
 
 const BoardItem = ({
   card,
@@ -15,26 +31,28 @@ const BoardItem = ({
   onDelete,
   isDeleting,
   onOpen,
-}) => {
-  const clickTimerRef = useRef(null);
+}: BoardItemProps) => {
+  const clickTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => () => clearTimeout(clickTimerRef.current), []);
+  useEffect(() => () => {
+    if (clickTimerRef.current !== null) clearTimeout(clickTimerRef.current);
+  }, []);
 
   const handleClick = () => {
     if (isEditing) return;
 
-    clearTimeout(clickTimerRef.current);
+    if (clickTimerRef.current !== null) clearTimeout(clickTimerRef.current);
     clickTimerRef.current = setTimeout(onOpen, 500);
   };
 
-  const handleNameDoubleClick = (event) => {
+  const handleNameDoubleClick = (event: MouseEvent<HTMLSpanElement>) => {
     event.stopPropagation();
-    clearTimeout(clickTimerRef.current);
+    if (clickTimerRef.current !== null) clearTimeout(clickTimerRef.current);
     onStartEditing(card);
   };
 
   return (
-    <Card
+    <AntCard
       variant="borderless"
       hoverable
       size="small"
@@ -96,7 +114,7 @@ const BoardItem = ({
           }}
         />
       </Flex>
-    </Card>
+    </AntCard>
   );
 };
 

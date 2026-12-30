@@ -9,6 +9,25 @@ import {
   Progress,
 } from 'antd';
 import { CheckSquareOutlined } from '@ant-design/icons';
+import type { Card } from '../types/card';
+import type { ChecklistResponse } from '../types/checklist';
+import type { CheckItem } from '../types/checkItem';
+
+interface SelectedCard extends Card {
+  listName: string;
+}
+
+interface CardDetailsModalProps {
+  open: boolean;
+  card: SelectedCard | null;
+  checklists: ChecklistResponse[];
+  loading: boolean;
+  onClose: () => void;
+  onAddChecklist: (name: string) => Promise<void>;
+  onAddChecklistItem: (checklistId: string, name: string) => Promise<boolean>;
+  onToggleChecklistItem: (checkItemId: string, state: CheckItem['state']) => void;
+  onDeleteChecklist: (checklistId: string) => void;
+}
 
 const { Title, Text } = Typography;
 
@@ -22,10 +41,10 @@ const CardDetailsModal = ({
   onAddChecklistItem,
   onToggleChecklistItem,
   onDeleteChecklist,
-}) => {
+}: CardDetailsModalProps) => {
   const [isAddingChecklist, setIsAddingChecklist] = useState(false);
   const [checklistName, setChecklistName] = useState('');
-  const [addingItemChecklistId, setAddingItemChecklistId] = useState(null);
+  const [addingItemChecklistId, setAddingItemChecklistId] = useState<string | null>(null);
   const [checkItemName, setCheckItemName] = useState('');
   const [savingChecklistItem, setSavingChecklistItem] = useState(false);
 
@@ -45,7 +64,7 @@ const CardDetailsModal = ({
     setIsAddingChecklist(false);
   };
 
-  const handleAddChecklistItem = async (checklistId) => {
+  const handleAddChecklistItem = async (checklistId: string) => {
     if (!checkItemName.trim()) return;
 
     setSavingChecklistItem(true);

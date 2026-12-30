@@ -1,12 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button, Flex, Input, Typography } from 'antd';
+import { Button, Flex, Input, Typography, type InputRef } from 'antd';
+import type { CSSProperties } from 'react';
 import {
   AppstoreOutlined,
   SearchOutlined,
   PlusOutlined,
 } from '@ant-design/icons';
 
-const headerStyle = {
+interface AppHeaderProps {
+  onBoardsClick: () => void;
+  onCreateBoard?: () => void;
+  searchValue?: string;
+  onSearchChange?: (value: string) => void;
+}
+
+const headerStyle: CSSProperties = {
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'space-between',
@@ -21,10 +29,10 @@ const AppHeader = ({
   onCreateBoard,
   searchValue = '',
   onSearchChange,
-}) => {
+}: AppHeaderProps) => {
   const [isCompactSearchOpen, setIsCompactSearchOpen] = useState(false);
-  const searchInputRef = useRef(null);
-  const headerRef = useRef(null);
+  const searchInputRef = useRef<InputRef>(null);
+  const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (isCompactSearchOpen) {
@@ -35,10 +43,10 @@ const AppHeader = ({
   useEffect(() => {
     if (!isCompactSearchOpen) return undefined;
 
-    const closeOnOutsideClick = event => {
+    const closeOnOutsideClick = (event: globalThis.MouseEvent) => {
       const search = headerRef.current?.querySelector('.header-search');
 
-      if (!search?.contains(event.target)) {
+      if (event.target instanceof Node && !search?.contains(event.target)) {
         setIsCompactSearchOpen(false);
       }
     };

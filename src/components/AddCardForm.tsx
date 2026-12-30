@@ -1,6 +1,16 @@
 import { Button, Flex, Input } from 'antd';
+import type { RefObject } from 'react';
 
-const AddCardForm = ({ containerRef, name, saving, onNameChange, onAdd, onCancel }) => (
+interface AddCardFormProps {
+  containerRef: RefObject<HTMLDivElement | null>;
+  name: string;
+  saving: boolean;
+  onNameChange: (name: string) => void;
+  onAdd: () => void;
+  onCancel: () => void;
+}
+
+const AddCardForm = ({ containerRef, name, saving, onNameChange, onAdd, onCancel }: AddCardFormProps) => (
   <div ref={containerRef}>
     <Flex vertical gap={8}>
       <Input

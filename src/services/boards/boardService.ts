@@ -1,13 +1,28 @@
 import trello from '../../api/trello';
 import boardBackgrounds from '../../data/boardBackgrounds';
+import type { Board } from '../../types/board';
+
+interface TrelloBoard {
+  id: string;
+  name: string;
+  prefs: {
+    background: string;
+    backgroundImage?: string | null;
+    backgroundColor?: string | null;
+  };
+}
+
+interface UploadResponse {
+  id: string;
+}
 
 // BACKGROUND GALLERY
-export const getBoardBackgrounds = () => {
+export const getBoardBackgrounds = (): typeof boardBackgrounds => {
   return boardBackgrounds;
 };
 
 // UPLOAD SELECTED BACKGROUND TO TRELLO
-export const uploadBoardBackground = async (imageUrl) => {
+export const uploadBoardBackground = async (imageUrl: string): Promise<UploadResponse> => {
   const imageResponse = await fetch(imageUrl);
 
   if (!imageResponse.ok) {
@@ -33,10 +48,10 @@ export const uploadBoardBackground = async (imageUrl) => {
 };
 
 // CREATE BOARD
-export const createBoard = async (name, backgroundUrl) => {
+export const createBoard = async (name: string, backgroundUrl: string): Promise<Board> => {
   const uploadedBackground = await uploadBoardBackground(backgroundUrl);
 
-  const response = await trello.post('/boards', null, {
+  const response = await trello.post<TrelloBoard>('/boards', null, {
     params: {
       name,
       prefs_background: uploadedBackground.id,
@@ -56,9 +71,9 @@ export const createBoard = async (name, backgroundUrl) => {
 
 // GET BOARDS
 export const getBoards = async () => {
-  const response = await trello.get('/members/me/boards');
+  const response = await trello.get<TrelloBoard[]>('/members/me/boards');
 
-  return response.data.map(board => ({
+  return response.data.map<Board>(board => ({
     id: board.id,
     name: board.name,
     backgroundId: board.prefs.background,
@@ -68,13 +83,13 @@ export const getBoards = async () => {
 };
 
 // DELETE BOARD
-export const deleteBoard = async (boardId) => {
+export const deleteBoard = async (boardId: string): Promise<void> => {
   await trello.delete(`/boards/${boardId}`);
 };
 
 // GET BOARD BY ID
-export const getBoardById = async (boardId) => {
-  const response = await trello.get(`/boards/${boardId}`);
+export const getBoardById = async (boardId: string): Promise<Board> => {
+  const response = await trello.get<TrelloBoard>(`/boards/${boardId}`);
 
   return {
     id: response.data.id,
@@ -85,8 +100,8 @@ export const getBoardById = async (boardId) => {
 };
 
 // UPDATE BOARD NAME
-export const updateBoardName = async (boardId, name) => {
-  const response = await trello.put(`/boards/${boardId}`, null, {
+export const updateBoardName = async (boardId: string, name: string) => {
+  const response = await trello.put<{ id: string; name: string }>(`/boards/${boardId}`, null, {
     params: { name },
   });
 
