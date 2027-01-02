@@ -55,10 +55,10 @@ const BoardPage = () => {
   const cancelBoardBlurRef = useRef(false);
 
   const board = useSelector((state: RootState) => state.boardSlice.board);
-  const lists = useSelector((state: RootState) => state.lists.lists);
-  const cardsByList = useSelector((state: RootState) => state.cards.cardsByList);
-  const checklistsByCard = useSelector((state: RootState) => state.checklists.checklistsByCard);
-  const itemsByChecklist = useSelector((state: RootState) => state.checkItems.itemsByChecklist);
+  const lists = useSelector((state: RootState) => state.listsSlice.lists);
+  const cardsByList = useSelector((state: RootState) => state.cardsSlice.cardsByList);
+  const checklistsByCard = useSelector((state: RootState) => state.checklistsSlice.checklistsByCard);
+  const itemsByChecklist = useSelector((state: RootState) => state.checkItemsSlice.itemsByChecklist);
 
   // Board state
   const [isEditingBoardName, setIsEditingBoardName] = useState(false);

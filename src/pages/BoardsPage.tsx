@@ -35,7 +35,7 @@ const BoardsPage = () => {
   const navigate = useNavigate();
 
   const dispatch = useDispatch<AppDispatch>();
-  const boards = useSelector((state: RootState) => state.boards.boards);
+  const boards = useSelector((state: RootState) => state.boardsSlice.boards);
   const [backgrounds, setBackgrounds] = useState<BoardBackground[]>([]);
   const [backgroundsLoading, setBackgroundsLoading] = useState(true);
   const [creating, setCreating] = useState(false);
